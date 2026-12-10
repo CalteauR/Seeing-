@@ -111,7 +111,7 @@ textarea{width:100%;min-height:90px;font-size:13px}
       <form id="jf">
         <label>Nuit du<br><input type="date" id="jd" required style="width:100%"></label>
         <label>Seeing observé
-          <div class="row"><input type="number" id="jv" step="0.1" min="0" required inputmode="decimal" placeholder="ex. 6.5"><select id="ju"><option value="s">sur 10</option><option value="a">secondes d'arc</option></select></div></label>
+          <div class="row"><input type="number" id="jv" step="0.1" min="0" required inputmode="decimal" placeholder="ex. 6.5"><select id="ju"><option value="s">sur 10 (échelle de Pickering)</option><option value="a">secondes d'arc</option></select></div></label>
         <label>Note<br><input type="text" id="jn" style="width:100%" placeholder="Jupiter, turbulence rapide…"></label>
         <button type="submit">Enregistrer la nuit</button>
         <div class="mut sm" id="jstat"></div>
@@ -137,7 +137,7 @@ textarea{width:100%;min-height:90px;font-size:13px}
   <details class="card"><summary><b>Méthode et calibration</b></summary>
   <div class="meth sm" style="margin-top:12px">
     <p>Le score part de 9,5/10 et perd des points pour chaque source de turbulence. Aucune pénalité n'est plafonnée : seul le score final est borné entre 0 et 10.</p>
-    <p><b>Jet stream 200 hPa</b> : pénalité dès 6 m/s, 0,2 point par m/s plus un terme quadratique. Vers 17 m/s, avec un cisaillement et un vent modérés, le score tombe vers 6/10, soit environ 2″ : le cas « pas si mal » des 2–2,5″ annoncés par Meteoblue.</p>
+    <p><b>Jet stream 200 hPa</b> : pénalité dès 6 m/s, 0,2 point par m/s plus un petit terme quadratique. Vers 17 m/s, avec un cisaillement et un vent modérés, le score tombe vers 6/10, soit environ 2″ : le cas « pas si mal » des 2–2,5″ annoncés par Meteoblue. Vers 30 m/s il descend vers 3/10 (≈ 3,2″).</p>
     <p><b>Cisaillement</b> : on combine le cisaillement maximal (60 %) et moyen (40 %) entre couches. Au-delà de 2 m/s/km la pénalité croît de 0,3 point par m/s/km plus un terme quadratique : 5 m/s/km retire 1,4 point, 7 m/s/km en retire 3, 10 m/s/km en retire plus de 6. C'est le cas des sondages de Gillot qui montrent du cisaillement.</p>
     <p><b>Vent au sol</b> au-delà de 3 m/s et rafales très supérieures au vent moyen ; <b>humidité</b> au-delà de 80 % ; <b>variation de température</b> de plus de 0,7 °C/h (turbulence locale) ; <b>nuages hauts</b> (souvent associés au jet).</p>
     <p><b>Secondes d'arc</b> : seeing = 0,6 + (10 − score) × 0,38. 10/10 ≈ 0,6″, 7/10 ≈ 1,7″, 5/10 ≈ 2,5″, 0/10 ≈ 4,4″.</p>
@@ -190,7 +190,7 @@ function compute(H){
     const dT=(T!=null&&Tp!=null)?T-Tp:0;
     const hi=g('cloud_cover_high')??0;
     const S=0.6*smax+0.4*smean;
-    const pJ=jet>6?0.2*(jet-6)+0.004*(jet-6)**2:0;
+    const pJ=jet>6?0.2*(jet-6)+0.001*(jet-6)**2:0;
     const pS=S>2?0.3*(S-2)+0.06*(S-2)**2:0;
     const pW=(w>3?0.12*(w-3)+0.02*(w-3)**2:0)+(gust-w>5?0.05*(gust-w-5):0);
     const pH=rh>80?0.04*(rh-80):0;

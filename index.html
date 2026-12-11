@@ -100,7 +100,7 @@ label.chk input{min-height:0;width:20px;height:20px}
 .trh h3{margin:0;font:600 20px/1.2 "Barlow Semi Condensed",sans-serif}
 .trg{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:16px}
 .trg p{margin:0 0 8px}.plan{width:100%;aspect-ratio:1;display:block;border-radius:10px}
-.tr a{color:var(--acc)}.bds{display:flex;flex-wrap:wrap;gap:0 14px}.bd{font-size:13px;padding:2px 8px;border-radius:99px;margin-right:6px;vertical-align:3px;color:#0b1020;background:#c9d3ea}.bd-Jupiter{background:#e8b98a}.bd-Saturn{background:#e6d28f}.warn{color:var(--y)}
+.tr a{color:var(--acc)}.sks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}.skf{margin:0}.sk{width:100%;aspect-ratio:1;display:block;border-radius:10px}.skf figcaption{font-size:13px;color:var(--mut);margin-top:6px}.skf b{color:var(--ink)}.bds{display:flex;flex-wrap:wrap;gap:0 14px}.bd{font-size:13px;padding:2px 8px;border-radius:99px;margin-right:6px;vertical-align:3px;color:#0b1020;background:#c9d3ea}.bd-Jupiter{background:#e8b98a}.bd-Saturn{background:#e6d28f}.warn{color:var(--y)}
 @media(max-width:640px){.trg{grid-template-columns:minmax(0,1fr)}.plan{max-width:340px;margin:0 auto}}
 </style>
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -407,9 +407,47 @@ async function scanTransits(sat,site,days,maxKm,prog,bodies){
     const off=d=>{const q=dest(best,lb+90,d);return local(sat,r.x,q,h,bd).frac-1};
     let lo=0,hi=bd==='Moon'?60:2;if(off(hi)<0)hi*=4;for(let i=0;i<26;i++){const m=(lo+hi)/2;if(off(m)<0)lo=m;else hi=m}
     const path=[];for(let t=r.x-60e3;t<=r.x+60e3;t+=2000){const q=cline(sat,t,h,bd);if(q)path.push(e2g(q))}
-    ev.push({bd,home,at,best,D,bearing:brg(site,best),lineBrg:lb,half:lo,path,site:{...site},sunEl:sunEl(at.t,best.lat,best.lon,h),ill:Astronomy.Illumination(Astronomy.Body[bd],new Date(at.t))});
+    const skH=sketchData(sat,bd,site,h,home.t,home),skB=sketchData(sat,bd,best,h,at.t,at);
+    ev.push({bd,skH,skB,home,at,best,D,bearing:brg(site,best),lineBrg:lb,half:lo,path,site:{...site},sunEl:sunEl(at.t,best.lat,best.lon,h),ill:Astronomy.Illumination(Astronomy.Body[bd],new Date(at.t))});
   }
   prog(1);return ev.sort((x,y)=>x.at.t-y.at.t);
+}
+/* ---- croquis du passage vu depuis un lieu ---- */
+function eqj2ecf(v,ms){const d=new Date(ms);const e=Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(d),v);const th=Astronomy.SiderealTime(d)*15*D2R,c=Math.cos(th),s=Math.sin(th);return{x:e.x*c+e.y*s,y:-e.x*s+e.y*c,z:e.z}}
+function enu(v,g){const la=g.lat*D2R,lo=g.lon*D2R;return{x:-Math.sin(lo)*v.x+Math.cos(lo)*v.y,y:-Math.sin(la)*Math.cos(lo)*v.x-Math.sin(la)*Math.sin(lo)*v.y+Math.cos(la)*v.z,z:Math.cos(la)*Math.cos(lo)*v.x+Math.cos(la)*Math.sin(lo)*v.y+Math.sin(la)*v.z}}
+const vx=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
+const POLE={Jupiter:[268.057,64.495],Saturn:[40.589,83.537]};
+function sketchData(sat,bd,g,h,t,L){
+  const O=g2e(g.lat,g.lon,h),b0=vu(enu(vsub(moonE(t,bd),O),g)),rt=vu(vx(b0,{x:0,y:0,z:1})),up=vx(rt,b0),mr=L.mr;
+  const pr=d=>{const k=vdot(d,b0);return{x:vdot(d,rt)/k/mr,y:vdot(d,up)/k/mr}};
+  const rel=ms=>{const P=issE(sat,ms);if(!P)return null;const a=pr(vu(enu(vsub(P,O),g))),c=pr(vu(enu(vsub(moonE(ms,bd),O),g)));return{x:a.x-c.x,y:a.y-c.y}};
+  const F=Math.max(2.6,L.frac*1.3+1.3,0.109/L.range/L.mr*0.75);const a1=vsub(issE(sat,t-500),O),a2=vsub(issE(sat,t+500),O),rate=vang(a1,a2);const T=Math.min(30000,F*mr*1.4/rate*1000);
+  const tr=[];for(let i=0;i<=40;i++){const q=rel(t-T+2*T*i/40);if(q)tr.push(q)}
+  const c=rel(t),c2=rel(t+20);const dir=Math.atan2(c2.y-c.y,c2.x-c.x);
+  const o={F,tr,c,dir,iss:0.109/L.range/mr,bd};
+  if(POLE[bd]){const [ra,de]=POLE[bd];const p=vu(enu(eqj2ecf({x:Math.cos(de*D2R)*Math.cos(ra*D2R),y:Math.cos(de*D2R)*Math.sin(ra*D2R),z:Math.sin(de*D2R)},t),g));o.pole=Math.atan2(vdot(p,up),vdot(p,rt));o.open=Math.abs(Math.asin(vdot(p,b0)))}
+  if(bd==='Moon'){const s=vu(enu(eqj2ecf(Astronomy.GeoVector(Astronomy.Body.Sun,new Date(t),true),t),g));o.lit=Math.atan2(vdot(s,up),vdot(s,rt));o.pa=Astronomy.Illumination(Astronomy.Body.Moon,new Date(t)).phase_angle*D2R}
+  return o;
+}
+let skN=0;
+function sketch(k,title,L){
+  const F=k.F,fs=F*0.085,id='k'+(++skN),deg=a=>(-a*R2D).toFixed(1);let body='';
+  if(k.bd==='Moon'){const kk=Math.cos(k.pa),rx=Math.abs(kk).toFixed(3);
+    body=`<circle r="1" fill="#2b3040"/><path transform="rotate(${deg(k.lit)})" d="M0,-1 A1,1 0 0 1 0,1 A${rx},1 0 0 ${kk>=0?1:0} 0,-1Z" fill="#d6d8de"/>`;}
+  else if(k.bd==='Jupiter'){body=`<clipPath id="${id}"><circle r="1"/></clipPath><g transform="rotate(${deg(k.pole-Math.PI/2)})"><circle r="1" fill="#dcb98f"/><g clip-path="url(#${id})" fill="#a9774d"><rect x="-1" y="-0.38" width="2" height="0.16"/><rect x="-1" y="0.14" width="2" height="0.18"/></g></g>`;}
+  else{const sb=Math.max(0.02,Math.sin(k.open)),ring=`M-2.27,0 A2.27,${(2.27*sb).toFixed(3)} 0 1 0 2.27,0 A2.27,${(2.27*sb).toFixed(3)} 0 1 0 -2.27,0Z M-1.53,0 A1.53,${(1.53*sb).toFixed(3)} 0 1 0 1.53,0 A1.53,${(1.53*sb).toFixed(3)} 0 1 0 -1.53,0Z`;
+    body=`<clipPath id="${id}"><rect x="-3" y="0" width="6" height="3"/></clipPath><g transform="rotate(${deg(k.pole-Math.PI/2)})"><path d="${ring}" fill="#cdb983" fill-opacity=".75" fill-rule="evenodd"/><circle r="1" fill="#e4d092"/><path d="${ring}" fill="#cdb983" fill-rule="evenodd" clip-path="url(#${id})"/></g>`;}
+  if(F>8)body+=`<circle r="${F*0.045}" fill="none" stroke="#f2c94c" stroke-width="1.5" vector-effect="non-scaling-stroke"/><text x="${F*0.07}" y="${-F*0.06}" font-size="${fs}" fill="#f2c94c">${BODY[k.bd].s}</text>`;
+  const pts=k.tr.map(p=>p.x.toFixed(3)+','+(-p.y).toFixed(3)).join(' ');
+  const s=k.iss,cx=k.c.x,cy=-k.c.y;
+  const iss=s>F*0.008?`<g transform="translate(${cx.toFixed(3)},${cy.toFixed(3)}) rotate(${deg(k.dir)}) scale(${s.toFixed(4)})" fill="#06080f" stroke="#c9d3ea" stroke-width="0.012"><rect x="-0.02" y="-0.5" width="0.04" height="1"/><rect x="-0.2" y="-0.06" width="0.4" height="0.12"/>${[0.22,0.36,-0.33,-0.47].map(y=>`<rect x="-0.33" y="${y}" width="0.66" height="0.11"/>`).join('')}</g>`:`<circle cx="${cx}" cy="${cy}" r="${F*0.018}" fill="#e7ecf6"/>`;
+  const a=k.tr.length>1?k.tr[k.tr.length-1]:null,b=k.tr.length>1?k.tr[k.tr.length-2]:null;
+  const arr=a?(()=>{const an=Math.atan2(-(a.y-b.y),a.x-b.x),x=a.x,y=-a.y,l=F*0.07;return`<path d="M${x},${y} L${x-l*Math.cos(an-0.45)},${y-l*Math.sin(an-0.45)} M${x},${y} L${x-l*Math.cos(an+0.45)},${y-l*Math.sin(an+0.45)}" stroke="#8fb4ff" stroke-width="1.5" vector-effect="non-scaling-stroke" fill="none"/>`})():'';
+  const sep=L.frac<1?`à ${Math.round(L.frac*100)} % du rayon du centre`:L.sep*R2D<0.1?`${Math.round(L.sep*206265)}″ du centre`:`${f1(L.sep*R2D)}° du centre`;
+  return `<figure class="skf"><svg viewBox="${-F} ${-F} ${2*F} ${2*F}" class="sk" role="img" aria-label="Croquis du passage ${esc(title)}"><rect x="${-F}" y="${-F}" width="${2*F}" height="${2*F}" fill="#05080f"/>${body}
+  <polyline points="${pts}" fill="none" stroke="#8fb4ff" stroke-width="1.3" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>${arr}${iss}
+  <text x="${-F*0.94}" y="${-F*0.84}" font-size="${fs}" fill="#93a0bd">↑ zénith</text></svg>
+  <figcaption class="num"><b>${esc(title)}</b><br>${fH(L.t)} · ${sep}${L.frac<1?' · '+(L.dur<1?Math.round(L.dur*1000)+' ms':f1(L.dur)+' s'):''}</figcaption></figure>`;
 }
 /* ---- interface transits ---- */
 let trDone=false,trBusy=false;
@@ -452,6 +490,7 @@ function trCard(e,tle){
   const alt=[-20,-10,10,20].map(d=>{const g=dest(e.best,e.lineBrg,d);return maps(g,(d>0?'+':'')+d+' km')}).join(' · ');
   const age=(a.t-tle.ep)/864e5;
   return `<article class="tr card"><div class="trh"><h3 class="num"><span class="bd bd-${e.bd}">${B.s}</span> ${esc(fT(a.t))}</h3><span class="corr num">${e.D<1?'sur ta position':f1(e.D)+' km au '+card(e.bearing)}</span></div>
+  <div class="sks">${sketch(e.skH,'Depuis ta position',h)}${sketch(e.skB,'Depuis la ligne centrale',a)}</div>
   <div class="trg"><div>${plan(e)}</div><div class="sm">
   <p><b>Passage par le centre de ${B.n}</b> : à ${f1(e.D)} km au ${card(e.bearing)} (${Math.round(e.bearing)}°), point ${e.best.lat.toFixed(5)}, ${e.best.lon.toFixed(5)} · ${maps(e.best,'Ouvrir dans Maps')}</p>
   <p class="num">Heure au centre : <b>${fH(a.t)}</b> · durée ${du(a.dur)} · bande de transit ±${km(e.half)} de part et d'autre de la ligne (orientée ${Math.round(e.lineBrg)}°)${e.bd==='Saturn'?`, anneaux compris ±${km(e.half*2.27)}`:''}</p>

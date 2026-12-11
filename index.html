@@ -94,6 +94,28 @@ label.chk input{min-height:0;width:20px;height:20px}
 </div></section>
 
 <style>
+.trbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.trbar label{font-size:14px;color:var(--mut)}
+.tr{margin-bottom:14px}.trh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.trh h3{margin:0;font:600 20px/1.2 "Barlow Semi Condensed",sans-serif}
+.trg{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:16px}
+.trg p{margin:0 0 8px}.plan{width:100%;aspect-ratio:1;display:block;border-radius:10px}
+.tr a{color:var(--acc)}.warn{color:var(--y)}
+@media(max-width:640px){.trg{grid-template-columns:minmax(0,1fr)}.plan{max-width:340px;margin:0 auto}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Transits de l'ISS devant la Lune</h2>
+  <div class="trbar">
+    <label>Période<br><select id="trd"><option value="3">3 jours</option><option value="7" selected>7 jours</option><option value="14">14 jours</option></select></label>
+    <label>Ligne centrale à moins de<br><select id="trk"><option value="10">10 km</option><option value="25">25 km</option><option value="50" selected>50 km</option><option value="100">100 km</option><option value="200">200 km</option></select></label>
+    <button type="button" id="trgo">Calculer</button>
+  </div>
+  <div class="mut sm" id="trst" style="margin-bottom:12px">Calcul lancé après le chargement des prévisions.</div>
+  <div id="trl"></div>
+  <p class="mut sm">La ligne centrale est l'endroit où l'ISS passe exactement devant le centre de la Lune. La bande bleue montre où le transit est visible. Calcul à partir de l'orbite publiée de l'ISS (TLE, mise à jour toutes les 6 h). Les manœuvres de l'ISS peuvent décaler la ligne : vérifie la veille et le jour même.</p>
+</div></section>
+
+<style>
 .grid2{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px}
 .card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:16px}
 form{display:grid;gap:10px}
@@ -234,6 +256,7 @@ async function load(){
   await fillPreds();
   if(!night){const n=nowRun();night=n.h<7?addDay(n.d,-1):n.d}
   renderAll();loadRef();
+  if(!trDone){trDone=true;runTr()}
 }
 async function histRows(d){
   if(histCache[d])return compute(histCache[d]);
@@ -270,7 +293,7 @@ function renderSum(){
 }
 const svgEl=$('curve');
 function drawCurve(){
-  const W=svgEl.clientWidth,H=svgEl.clientHeight;if(!W)return;const P=curvePts();
+  const W=svgEl.clientWidth,H=svgEl.clientHeight;if(!W||!night||!rows.length)return;const P=curvePts();
   const L=34,R=14,T=26,B=30,iw=W-L-R,ih=H-T-B;const x=i=>L+iw*i/(P.length-1),y=v=>T+ih*(1-v/10);const css=getComputedStyle(document.documentElement);const col=c=>css.getPropertyValue('--'+c).trim();
   let s=`<rect x="${L}" y="${y(10)}" width="${iw}" height="${y(7)-y(10)}" fill="${col('g')}" opacity=".07"/><rect x="${L}" y="${y(7)}" width="${iw}" height="${y(4.5)-y(7)}" fill="${col('y')}" opacity=".06"/><rect x="${L}" y="${y(4.5)}" width="${iw}" height="${y(0)-y(4.5)}" fill="${col('o')}" opacity=".05"/>`;
   [0,4.5,7,10].forEach(v=>{s+=`<line x1="${L}" x2="${L+iw}" y1="${y(v)}" y2="${y(v)}" stroke="#2c3858" stroke-dasharray="${v%10?'3 4':''}"/><text x="${L-6}" y="${y(v)+4}" fill="#93a0bd" font-size="12" text-anchor="end">${f1(v).replace(',0','')}</text>`});
@@ -337,8 +360,122 @@ $('locBtn').addEventListener('click',()=>{
   $('lok').onclick=()=>{const a=+$('lla').value,o=+$('llo').value,z=+$('lal').value;if(isNaN(a)||isNaN(o)||isNaN(z))return;setCfg({lat:a,lon:o,alt:z,name:$('lnm').value||'Lieu'})};
   $('lrz').onclick=()=>setCfg({...DEF});
 });
+/* ---- transits ISS devant la Lune ---- */
+const D2R=Math.PI/180,R2D=180/Math.PI,AUKM=149597870.7,EA=6378.137,EF=1/298.257223563,E2=EF*(2-EF),RMOON=1737.4;
+const vsub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z}),vadd=(a,b)=>({x:a.x+b.x,y:a.y+b.y,z:a.z+b.z}),vdot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z,vn=a=>Math.hypot(a.x,a.y,a.z),vs=(a,k)=>({x:a.x*k,y:a.y*k,z:a.z*k}),vu=a=>vs(a,1/vn(a));
+const vang=(a,b)=>2*Math.asin(Math.min(1,vn(vsub(vu(a),vu(b)))/2));
+function g2e(lat,lon,h){const la=lat*D2R,lo=lon*D2R,s=Math.sin(la),N=EA/Math.sqrt(1-E2*s*s);return{x:(N+h)*Math.cos(la)*Math.cos(lo),y:(N+h)*Math.cos(la)*Math.sin(lo),z:(N*(1-E2)+h)*s}}
+function e2g(p){const lon=Math.atan2(p.y,p.x),r=Math.hypot(p.x,p.y);let la=Math.atan2(p.z,r*(1-E2)),h=0;for(let i=0;i<8;i++){const s=Math.sin(la),N=EA/Math.sqrt(1-E2*s*s);h=r/Math.cos(la)-N;la=Math.atan2(p.z,r*(1-E2*N/(N+h)))}return{lat:la*R2D,lon:lon*R2D,h}}
+const upv=(lat,lon)=>({x:Math.cos(lat*D2R)*Math.cos(lon*D2R),y:Math.cos(lat*D2R)*Math.sin(lon*D2R),z:Math.sin(lat*D2R)});
+function issE(sat,ms){const d=new Date(ms);const pv=satellite.propagate(sat,d);if(!pv||!pv.position)return null;return satellite.eciToEcf(pv.position,satellite.gstime(d))}
+function moonE(ms){const d=new Date(ms);const v=Astronomy.GeoVector(Astronomy.Body.Moon,d,true);const e=Astronomy.RotateVector(Astronomy.Rotation_EQJ_EQD(d),v);const th=Astronomy.SiderealTime(d)*15*D2R,c=Math.cos(th),s=Math.sin(th);return{x:(e.x*c+e.y*s)*AUKM,y:(-e.x*s+e.y*c)*AUKM,z:e.z*AUKM}}
+function sunEl(ms,lat,lon,h){const o=new Astronomy.Observer(lat,lon,h*1000),d=new Date(ms);const q=Astronomy.Equator(Astronomy.Body.Sun,d,o,true,true);return Astronomy.Horizon(d,o,q.ra,q.dec).altitude}
+function elev(P,O,up){return Math.asin(vdot(vu(vsub(P,O)),up))*R2D}
+function azim(P,O,lat,lon){const d=vu(vsub(P,O)),la=lat*D2R,lo=lon*D2R;const e=-Math.sin(lo)*d.x+Math.cos(lo)*d.y,n=-Math.sin(la)*Math.cos(lo)*d.x-Math.sin(la)*Math.sin(lo)*d.y+Math.cos(la)*d.z;return(Math.atan2(e,n)*R2D+360)%360}
+function gmin(f,a,b,tol){const g=(Math.sqrt(5)-1)/2;let c=b-g*(b-a),d=a+g*(b-a),fc=f(c),fd=f(d);while(b-a>tol){if(fc<fd){b=d;d=c;fd=fc;c=b-g*(b-a);fc=f(c)}else{a=c;c=d;fc=fd;d=a+g*(b-a);fd=f(d)}}const x=(a+b)/2;return{x,f:f(x)}}
+function sepAt(sat,ms,O){const P=issE(sat,ms);if(!P)return 9;return vang(vsub(P,O),vsub(moonE(ms),O))}
+/* point au sol aligné Lune–ISS (ligne centrale) */
+function cline(sat,ms,h){const P=issE(sat,ms);if(!P)return null;const u=vu(vsub(P,moonE(ms)));const a=EA+h,b=EA*(1-EF)+h;const X={x:P.x/a,y:P.y/a,z:P.z/b},U={x:u.x/a,y:u.y/a,z:u.z/b};const qa=vdot(U,U),qb=2*vdot(X,U),qc=vdot(X,X)-1,disc=qb*qb-4*qa*qc;if(disc<0)return null;const s=(-qb-Math.sqrt(disc))/(2*qa);if(s<0)return null;return vadd(P,vs(u,s))}
+function kmTo(a,b){const R=6371,dl=(b.lat-a.lat)*D2R,dn=(b.lon-a.lon)*D2R;const x=Math.sin(dl/2)**2+Math.cos(a.lat*D2R)*Math.cos(b.lat*D2R)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function brg(a,b){const y=Math.sin((b.lon-a.lon)*D2R)*Math.cos(b.lat*D2R),x=Math.cos(a.lat*D2R)*Math.sin(b.lat*D2R)-Math.sin(a.lat*D2R)*Math.cos(b.lat*D2R)*Math.cos((b.lon-a.lon)*D2R);return(Math.atan2(y,x)*R2D+360)%360}
+function dest(a,brgDeg,km){const R=6371,d=km/R,t=brgDeg*D2R,la=a.lat*D2R,lo=a.lon*D2R;const la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(t));const lo2=lo+Math.atan2(Math.sin(t)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));return{lat:la2*R2D,lon:lo2*R2D}}
+const CARD=['N','NE','E','SE','S','SO','O','NO'];const card=b=>CARD[Math.round(b/45)%8];
+/* détail d'un transit vu depuis un lieu */
+function local(sat,ms,g,h){const O=g2e(g.lat,g.lon,h),up=upv(g.lat,g.lon);const r=gmin(t=>sepAt(sat,t,O),ms-8000,ms+8000,1);const t=r.x;const P=issE(sat,t),M=moonE(t);const mr=Math.asin(RMOON/vn(vsub(M,O)));const a1=vsub(issE(sat,t-500),O),a2=vsub(issE(sat,t+500),O);const rate=vang(a1,a2);return{t,sep:r.f,mr,frac:r.f/mr,dur:2*Math.sqrt(Math.max(0,mr*mr-r.f*r.f))/rate,range:vn(vsub(P,O)),iEl:elev(P,O,up),mEl:elev(M,O,up),mAz:azim(M,O,g.lat,g.lon)}}
+async function scanTransits(sat,site,days,maxKm,prog){
+  const h=site.alt/1000,O=g2e(site.lat,site.lon,h),up=upv(site.lat,site.lon);
+  const t0=Date.now()-5*60e3,t1=t0+days*864e5,passes=[];let inP=false,ps=0,n=0;
+  for(let t=t0;t<=t1;t+=20e3){const P=issE(sat,t);if(!P)continue;const el=elev(P,O,up);if(el>3&&!inP){inP=true;ps=t-20e3}else if(el<=3&&inP){inP=false;passes.push([ps,t])}if(++n%4000===0){prog((t-t0)/(t1-t0)*0.7);await new Promise(r=>setTimeout(r))}}
+  const cands=[];
+  for(let k=0;k<passes.length;k++){const [a,b]=passes[k];prog(0.7+0.25*k/passes.length);
+    const Ma=moonE(a),Mb=moonE(b);if(elev(Ma,O,up)<0&&elev(Mb,O,up)<0)continue;
+    const nodes=[];for(let t=a;t<=b+60e3;t+=60e3)nodes.push(moonE(t));
+    const mAt=t=>{const i=Math.min(nodes.length-2,Math.floor((t-a)/60e3)),f=(t-a)/60e3-i;return vadd(vs(nodes[i],1-f),vs(nodes[i+1],f))};
+    let p2=9,p1=9;for(let t=a;t<=b;t+=1000){const P=issE(sat,t);if(!P)continue;const s=vang(vsub(P,O),vsub(mAt(t),O));if(p1<p2&&p1<=s&&p1<16*D2R)cands.push(t-1000);p2=p1;p1=s}
+    if(k%5===0)await new Promise(r=>setTimeout(r));
+  }
+  const ev=[];
+  for(const tc of cands){
+    const home=local(sat,tc,site,h);if(home.mEl<3)continue;
+    const dist=t=>{const G=cline(sat,t,h);return G?vn(vsub(G,O)):1e9};
+    let bt=home.t,bd=dist(bt);for(let t=home.t-180e3;t<=home.t+180e3;t+=1000){const d=dist(t);if(d<bd){bd=d;bt=t}}
+    const r=gmin(dist,bt-1500,bt+1500,1);const G=cline(sat,r.x,h);if(!G)continue;const best=e2g(G);best.h=h;
+    const D=kmTo(site,best);if(D>maxKm)continue;
+    const at=local(sat,r.x,best,h);if(at.mEl<3||at.iEl<3)continue;
+    const Ga=e2g(cline(sat,r.x-1500,h)),Gb=e2g(cline(sat,r.x+1500,h));const lb=brg(Ga,Gb);
+    const off=d=>{const q=dest(best,lb+90,d);return local(sat,r.x,q,h).frac-1};
+    let lo=0,hi=60;if(off(hi)<0)hi=200;for(let i=0;i<22;i++){const m=(lo+hi)/2;if(off(m)<0)lo=m;else hi=m}
+    const path=[];for(let t=r.x-60e3;t<=r.x+60e3;t+=2000){const q=cline(sat,t,h);if(q)path.push(e2g(q))}
+    ev.push({home,at,best,D,bearing:brg(site,best),lineBrg:lb,half:lo,path,site:{...site},sunEl:sunEl(at.t,best.lat,best.lon,h),phase:Astronomy.Illumination(Astronomy.Body.Moon,new Date(at.t)).phase_fraction});
+  }
+  prog(1);return ev;
+}
+/* ---- interface transits ---- */
+let trDone=false,trBusy=false;
+const loadJs=u=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>rej(new Error('bibliothèque non chargée'));document.head.appendChild(s)});
+async function trLibs(){if(!window.satellite)await loadJs('https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js');if(!window.Astronomy)await loadJs('https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js')}
+async function getTle(){
+  const c=LS.get('ssp.tle',null);if(c&&Date.now()-c.t<6*3600e3)return c;
+  const pick=t=>{const l=t.trim().split(/\r?\n/).map(x=>x.trim());const i=l.findIndex(x=>x.startsWith('1 25544'));return[l[i],l[i+1]]};
+  const src=[['CelesTrak',async()=>pick(await (await fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE')).text())],
+    ['tle.ivanstanojevic.me',async()=>{const j=await (await fetch('https://tle.ivanstanojevic.me/api/tle/25544')).json();return[j.line1,j.line2]}],
+    ['wheretheiss.at',async()=>pick(await (await fetch('https://api.wheretheiss.at/v1/satellites/25544/tles?format=text')).text())]];
+  for(const [n,f] of src){try{const [a,b]=await f();if(a&&b&&a.startsWith('1 ')&&b.startsWith('2 ')){const o={t:Date.now(),l1:a,l2:b,src:n};LS.set('ssp.tle',o);return o}}catch(e){}}
+  if(c)return c;throw new Error("orbite de l'ISS (TLE) introuvable");
+}
+const fT=(ms,sec)=>{const p=new Intl.DateTimeFormat('fr-FR',{timeZone:'Indian/Reunion',weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:sec?'2-digit':undefined}).format(new Date(ms));return sec?p+','+Math.floor(ms%1000/100):p};
+const fH=ms=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Indian/Reunion',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(new Date(ms))+','+Math.floor(ms%1000/100);
+const maps=(g,txt)=>`<a href="https://www.google.com/maps?q=${g.lat.toFixed(5)},${g.lon.toFixed(5)}" target="_blank" rel="noopener">${txt}</a>`;
+const RUN=[[-20.87,55.45],[-20.89,55.53],[-20.92,55.6],[-20.96,55.66],[-21.02,55.72],[-21.08,55.75],[-21.16,55.8],[-21.25,55.82],[-21.33,55.8],[-21.37,55.75],[-21.38,55.66],[-21.37,55.58],[-21.34,55.48],[-21.3,55.42],[-21.28,55.36],[-21.23,55.32],[-21.17,55.28],[-21.11,55.24],[-21.05,55.22],[-21,55.26],[-20.94,55.29],[-20.92,55.33],[-20.89,55.39]];
+function plan(e){
+  const o=e.site,kx=111.32*Math.cos(o.lat*D2R),ky=110.57,X=g=>(g.lon-o.lon)*kx,Y=g=>-(g.lat-o.lat)*ky;
+  const S=Math.max(12,e.D*1.35),fs=S*0.075;
+  const pl=e.path.map(g=>X(g).toFixed(2)+','+Y(g).toFixed(2)).join(' ');
+  const near=o.lat<-20.6&&o.lat>-21.6&&o.lon>55&&o.lon<56;
+  const isl=near?`<polygon points="${RUN.map(([a,b])=>X({lat:a,lon:b}).toFixed(2)+','+Y({lat:a,lon:b}).toFixed(2)).join(' ')}" fill="#24314f" stroke="#3b4b72" vector-effect="non-scaling-stroke"/><text x="${-S*0.96}" y="${S*0.94}" font-size="${fs*0.8}" fill="#93a0bd">côte approximative</text>`:'';
+  const bar=S>40?20:S>18?10:5;
+  return `<svg viewBox="${-S} ${-S} ${2*S} ${2*S}" class="plan" role="img" aria-label="Plan de la bande de transit"><rect x="${-S}" y="${-S}" width="${2*S}" height="${2*S}" fill="#0d1428"/>${isl}
+  <polyline points="${pl}" fill="none" stroke="#8fb4ff" stroke-opacity=".22" stroke-width="${2*e.half}" stroke-linecap="butt"/>
+  <polyline points="${pl}" fill="none" stroke="#8fb4ff" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+  <circle cx="${X(e.best)}" cy="${Y(e.best)}" r="${fs*0.45}" fill="none" stroke="#3fbf6f" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+  <text x="${X(e.best)+fs*0.7}" y="${Y(e.best)-fs*0.5}" font-size="${fs}" fill="#3fbf6f">centre</text>
+  <circle cx="0" cy="0" r="${fs*0.3}" fill="#f2c94c"/><text x="${fs*0.6}" y="${fs*1.3}" font-size="${fs}" fill="#f2c94c">toi</text>
+  <text x="${S*0.86}" y="${-S*0.82}" font-size="${fs}" fill="#93a0bd" text-anchor="middle">N ↑</text>
+  <line x1="${-S*0.94}" x2="${-S*0.94+bar}" y1="${-S*0.88}" y2="${-S*0.88}" stroke="#e7ecf6" stroke-width="2" vector-effect="non-scaling-stroke"/><text x="${-S*0.94}" y="${-S*0.92}" font-size="${fs*0.85}" fill="#e7ecf6">${bar} km</text></svg>`;
+}
+function trCard(e,tle){
+  const a=e.at,h=e.home,sky=e.sunEl<-12?'nuit noire':e.sunEl<-0.8?'crépuscule':'en plein jour';
+  const key=new Intl.DateTimeFormat('sv-SE',{timeZone:'Indian/Reunion',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hour12:false}).format(new Date(a.t)).replace(' ','T')+':00';
+  const w=rows.find(r=>r.t===key);const met=w?(()=>{const s=sc(w),c=cls(s,w.cc);return`<span class="c-${c}" style="color:var(--c)">nuages ${f0(w.cc)} %, seeing ${f1(s)}/10</span>`})():'<span class="mut">hors prévision météo</span>';
+  const homeTxt=h.frac<1?`<b class="c-g" style="color:var(--c)">Transit visible chez toi</b> à ${fH(h.t)} : l'ISS passe à ${Math.round(h.frac*100)} % du rayon depuis le centre, durée ${f1(h.dur)} s.`:`Chez toi, l'ISS passe à côté de la Lune (${f1(h.sep*R2D)}° du centre, soit ${f1(h.frac)} rayons lunaires) à ${fH(h.t)}.`;
+  const alt=[-20,-10,10,20].map(d=>{const g=dest(e.best,e.lineBrg,d);return maps(g,(d>0?'+':'')+d+' km')}).join(' · ');
+  const age=(a.t-tle.ep)/864e5;
+  return `<article class="tr card"><div class="trh"><h3 class="num">${esc(fT(a.t))}</h3><span class="corr num">${e.D<1?'sur ta position':f1(e.D)+' km au '+card(e.bearing)}</span></div>
+  <div class="trg"><div>${plan(e)}</div><div class="sm">
+  <p><b>Lune coupée en son milieu</b> : à ${f1(e.D)} km au ${card(e.bearing)} (${Math.round(e.bearing)}°), point ${e.best.lat.toFixed(5)}, ${e.best.lon.toFixed(5)} · ${maps(e.best,'Ouvrir dans Maps')}</p>
+  <p class="num">Heure au centre : <b>${fH(a.t)}</b> · durée ${f1(a.dur)} s · bande de transit ±${f1(e.half)} km de part et d'autre de la ligne (orientée ${Math.round(e.lineBrg)}°)</p>
+  <p class="num">Autres points sur la ligne centrale : ${alt}</p>
+  <p>${homeTxt}</p>
+  <p class="num mut">Lune ${Math.round(a.mEl)}° de hauteur, azimut ${Math.round(a.mAz)}° (${card(a.mAz)}), éclairée à ${Math.round(e.phase*100)} % · ISS à ${Math.round(a.range)} km · ${sky} · ${met}</p>
+  ${age>3?`<p class="warn">Prévision à ${Math.round(age)} jours de l'orbite connue : la ligne peut se décaler de plusieurs km. Recalcule la veille et le jour même.</p>`:''}
+  </div></div></article>`;
+}
+async function runTr(){
+  if(trBusy)return;trBusy=true;const st=$('trst'),box=$('trl');const days=+$('trd').value,km=+$('trk').value;
+  try{
+    st.textContent='Chargement des bibliothèques…';await trLibs();
+    st.textContent="Récupération de l'orbite de l'ISS…";const tle=await getTle();
+    const sat=satellite.twoline2satrec(tle.l1,tle.l2);const yr=sat.epochyr<57?2000+sat.epochyr:1900+sat.epochyr;tle.ep=Date.UTC(yr,0,1)+(sat.epochdays-1)*864e5;
+    const ev=await scanTransits(sat,{lat:cfg.lat,lon:cfg.lon,alt:cfg.alt},days,km,p=>{st.textContent=`Calcul des passages… ${Math.round(p*100)} %`});
+    box.innerHTML=ev.length?ev.map(e=>trCard(e,tle)).join(''):`<p class="mut">Aucun transit dont la ligne centrale passe à moins de ${km} km dans les ${days} prochains jours. Augmente la distance ou la période.</p>`;
+    st.textContent=`${ev.length} transit${ev.length>1?'s':''} · orbite ${tle.src||''} du ${fT(tle.ep)} · depuis ${cfg.name} (${cfg.lat.toFixed(3)}, ${cfg.lon.toFixed(3)})`;
+  }catch(err){st.textContent='Calcul impossible : '+err.message}
+  trBusy=false;
+}
+$('trgo').addEventListener('click',runTr);
+
 let lastLoad=0;
-function setCfg(c){cfg=c;LS.set('ssp.cfg',cfg);for(const k in histCache)delete histCache[k];LS.set('ssp.hist',{});lastLoad=Date.now();load()}
+function setCfg(c){cfg=c;trDone=false;LS.set('ssp.cfg',cfg);for(const k in histCache)delete histCache[k];LS.set('ssp.hist',{});lastLoad=Date.now();load()}
 $('home').addEventListener('click',()=>setCfg({...DEF}));
 $('gps').addEventListener('click',()=>{
   if(!navigator.geolocation){msg("La localisation n'est pas disponible dans ce navigateur.");return}

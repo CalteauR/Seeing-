@@ -47,11 +47,11 @@ h1{font:700 clamp(30px,5vw,46px)/1.05 "Barlow Semi Condensed",sans-serif;margin:
 </style>
 <header class="band"><div class="wrap">
   <div class="top">
-    <div><h1>Seeing à Saint-Paul</h1>
+    <div><h1 id="ttl">Seeing à Saint-Paul</h1>
       <div class="mut sm" id="where">La Réunion · prévisions Open-Meteo heure par heure</div></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="corr num" id="corrTag">Correction : —</span>
-      <button id="refresh">Actualiser</button>
+      <button id="gps" type="button">Ma position (GPS)</button><button id="home" type="button" hidden>Saint-Paul</button><button id="refresh">Actualiser</button>
     </div>
   </div>
   <div class="msg" id="msg"></div>
@@ -143,7 +143,7 @@ textarea{width:100%;min-height:90px;font-size:13px}
     <p><b>Secondes d'arc</b> : seeing = 0,6 + (10 − score) × 0,38. 10/10 ≈ 0,6″, 7/10 ≈ 1,7″, 5/10 ≈ 2,5″, 0/10 ≈ 4,4″.</p>
     <p><b>Courbe planétaire</b> : score corrigé multiplié par un facteur de ciel clair (100 % jusqu'à 20 % de nuages, puis baisse linéaire jusqu'à 0 à 100 %). Couleur selon le code commun.</p>
     <p><b>Journal</b> : la prévision d'une nuit est la moyenne du score brut de 20h à 3h. Pour une nuit hors des 7 derniers jours, elle est recalculée à partir des archives de prévisions Open-Meteo. Dès 3 nuits comparées, l'écart moyen observé − prévu, borné à ±1,5, est ajouté à tous les scores affichés.</p>
-    <p><b>Lieu</b> : <span id="locTxt"></span>. <button type="button" id="locBtn" style="min-height:34px;padding:2px 10px;font-size:14px">Modifier</button></p>
+    <p><b>Lieu</b> : <span id="locTxt"></span>. Le bouton « Ma position (GPS) » prend la position et l'altitude du téléphone ; « Saint-Paul » revient au site par défaut. Les nuits déjà enregistrées gardent leur prévision d'origine. <button type="button" id="locBtn" style="min-height:34px;padding:2px 10px;font-size:14px">Modifier</button></p>
   </div></details>
 </div></section>
 
@@ -214,7 +214,9 @@ function msg(t){const m=$('msg');m.style.display=t?'block':'none';m.textContent=
 
 async function load(){
   $('locTxt').textContent=`${cfg.name} (${cfg.lat}, ${cfg.lon}, ${cfg.alt} m)`;
-  $('where').textContent=`${cfg.name}, La Réunion · ${cfg.alt} m · prévisions Open-Meteo heure par heure`;
+  $('where').textContent=`${cfg.name}${cfg.gps?' (GPS)':', La Réunion'} · ${cfg.alt} m · ${cfg.lat.toFixed(3)}, ${cfg.lon.toFixed(3)} · prévisions Open-Meteo`;
+  $('ttl').textContent='Seeing à '+cfg.name;
+  $('home').hidden=cfg.lat===DEF.lat&&cfg.lon===DEF.lon;
   try{
     msg('Connexion à Open-Meteo…');
     const ac=new AbortController();const to=setTimeout(()=>ac.abort(),20000);
@@ -332,10 +334,25 @@ $('all').addEventListener('change',e=>{showAll=e.target.checked;renderTable()});
 $('refresh').addEventListener('click',()=>{$('refresh').textContent='…';lastLoad=Date.now();load().finally(()=>$('refresh').textContent='Actualiser')});
 $('locBtn').addEventListener('click',()=>{
   const p=$('locTxt');p.innerHTML=`<span class="row" style="flex-wrap:wrap;margin-top:6px"><input id="lla" value="${cfg.lat}" aria-label="Latitude"><input id="llo" value="${cfg.lon}" aria-label="Longitude"><input id="lal" value="${cfg.alt}" aria-label="Altitude (m)"><input id="lnm" value="${esc(cfg.name)}" aria-label="Nom"><button type="button" id="lok">OK</button><button type="button" id="lrz">Par défaut</button></span>`;
-  $('lok').onclick=()=>{const a=+$('lla').value,o=+$('llo').value,z=+$('lal').value;if(isNaN(a)||isNaN(o)||isNaN(z))return;cfg={lat:a,lon:o,alt:z,name:$('lnm').value||'Lieu'};LS.set('ssp.cfg',cfg);for(const k in histCache)delete histCache[k];LS.set('ssp.hist',{});journal.forEach(j=>j.pred=null);load()};
-  $('lrz').onclick=()=>{cfg={...DEF};LS.set('ssp.cfg',cfg);load()};
+  $('lok').onclick=()=>{const a=+$('lla').value,o=+$('llo').value,z=+$('lal').value;if(isNaN(a)||isNaN(o)||isNaN(z))return;setCfg({lat:a,lon:o,alt:z,name:$('lnm').value||'Lieu'})};
+  $('lrz').onclick=()=>setCfg({...DEF});
 });
 let lastLoad=0;
+function setCfg(c){cfg=c;LS.set('ssp.cfg',cfg);for(const k in histCache)delete histCache[k];LS.set('ssp.hist',{});lastLoad=Date.now();load()}
+$('home').addEventListener('click',()=>setCfg({...DEF}));
+$('gps').addEventListener('click',()=>{
+  if(!navigator.geolocation){msg("La localisation n'est pas disponible dans ce navigateur.");return}
+  const b=$('gps');b.textContent='Localisation…';msg('Recherche de la position GPS…');
+  navigator.geolocation.getCurrentPosition(async p=>{
+    const lat=+p.coords.latitude.toFixed(4),lon=+p.coords.longitude.toFixed(4);let alt=p.coords.altitude;
+    if(alt==null||isNaN(alt)){try{const j=await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`)).json();alt=j.elevation&&j.elevation[0]}catch(e){}}
+    let name='Ma position';
+    try{const j=await (await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=fr`)).json();name=String(j.city||j.locality||name).slice(0,40)}catch(e){}
+    b.textContent='Ma position (GPS)';
+    setCfg({lat,lon,alt:Math.max(0,Math.round(alt||0)),name,gps:true});
+  },e=>{b.textContent='Ma position (GPS)';msg(e.code===1?"Accès à la position refusé. Sur iPhone : Réglages → Confidentialité et sécurité → Service de localisation → Sites web Safari → « Lorsque l'app est active », puis réessaie.":"Position GPS introuvable ("+e.message+"). Réessaie à l'extérieur.")},
+  {enableHighAccuracy:true,timeout:20000,maximumAge:60000});
+});
 const autoLoad=()=>{if(Date.now()-lastLoad>30*60e3){lastLoad=Date.now();load()}};
 setInterval(autoLoad,5*60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoLoad()});

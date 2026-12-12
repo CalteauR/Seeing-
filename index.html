@@ -94,6 +94,24 @@ label.chk input{min-height:0;width:20px;height:20px}
 </div></section>
 
 <style>
+.sotop{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.sog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.so td{text-align:left;white-space:normal}.so td:first-child{color:var(--mut)}
+#sofig{min-height:360px}
+.sleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:8px}.sleg i{display:inline-block;width:18px;height:3px;vertical-align:4px;margin-right:6px;background:var(--c)}
+@media(max-width:760px){.sog{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="sotop"><h2 style="margin:0">Radiosondage de Gillot</h2>
+    <label class="sm mut">Sondage<br><select id="sosel"></select></label></div>
+  <div class="sog">
+    <div id="sobox" class="sm"><p class="mut">Chargement du sondage…</p></div>
+    <div><div class="fig" id="sofig"><svg id="sosvg" role="img" aria-label="Profil de vent du sondage et du modèle"></svg></div>
+      <div class="sleg"><span style="--c:#e7ecf6"><i></i>Sondage</span><span style="--c:#8fb4ff"><i></i>Modèle à la même heure</span><span style="--c:#f0882e"><i></i>Couche cisaillée (≥ 5 m/s/km)</span><span style="--c:#e5484d"><i></i>Fort cisaillement (≥ 8 m/s/km)</span></div></div>
+  </div>
+</div></section>
+
+<style>
 .trbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
 .trbar label{font-size:14px;color:var(--mut)}
 .tr{margin-bottom:14px}.trh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -121,7 +139,7 @@ label.chk input{min-height:0;width:20px;height:20px}
 .card{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:16px}
 form{display:grid;gap:10px}
 .row{display:flex;gap:8px}.row>*{flex:1}
-.jl td{text-align:right}.jl td:nth-child(5){text-align:left;white-space:normal;min-width:120px}
+.jl td{text-align:right}.jl td:nth-child(6){text-align:left;white-space:normal;min-width:120px}
 .del{min-height:32px;padding:2px 10px;font-size:14px}
 .ref{margin-top:14px}
 textarea{width:100%;min-height:90px;font-size:13px}
@@ -143,7 +161,7 @@ textarea{width:100%;min-height:90px;font-size:13px}
     </div>
     <div class="card">
       <div id="bias" class="sm" style="margin-bottom:10px"></div>
-      <div class="tbox" style="max-height:420px"><table class="jl num"><thead><tr><th>Nuit</th><th>Observé</th><th>Prévu</th><th>Écart</th><th>Note</th><th></th></tr></thead><tbody id="jt"></tbody></table></div>
+      <div class="tbox" style="max-height:420px"><table class="jl num"><thead><tr><th>Nuit</th><th>Observé</th><th>Prévu</th><th>Écart</th><th>Sondage</th><th>Note</th><th></th></tr></thead><tbody id="jt"></tbody></table></div>
       <details style="margin-top:12px"><summary>Sauvegarde du journal (copier / importer)</summary>
         <p class="mut sm">Le journal est gardé dans ce navigateur. Copie-le pour le sauvegarder ou le transférer sur un autre appareil.</p>
         <textarea id="jx" spellcheck="false"></textarea>
@@ -165,6 +183,7 @@ textarea{width:100%;min-height:90px;font-size:13px}
     <p><b>Vent au sol</b> au-delà de 3 m/s et rafales très supérieures au vent moyen ; <b>humidité</b> au-delà de 80 % ; <b>variation de température</b> de plus de 0,7 °C/h (turbulence locale) ; <b>nuages hauts</b> (souvent associés au jet).</p>
     <p><b>Secondes d'arc</b> : seeing = 0,6 + (10 − score) × 0,38. 10/10 ≈ 0,6″, 7/10 ≈ 1,7″, 5/10 ≈ 2,5″, 0/10 ≈ 4,4″.</p>
     <p><b>Courbe planétaire</b> : score corrigé multiplié par un facteur de ciel clair (100 % jusqu'à 20 % de nuages, puis baisse linéaire jusqu'à 0 à 100 %). Couleur selon le code commun.</p>
+    <p><b>Radiosondage</b> : un robot GitHub récupère les sondages de Gillot (OMM 61980, université du Wyoming) quatre fois par jour. Le score « sondage » d'une nuit est la moyenne des sondages de 16h et de 4h. Il sert de comparaison dans le journal, sans corriger les prévisions.</p>
     <p><b>Journal</b> : la prévision d'une nuit est la moyenne du score brut de 20h à 3h. Pour une nuit hors des 7 derniers jours, elle est recalculée à partir des archives de prévisions Open-Meteo. Dès 3 nuits comparées, l'écart moyen observé − prévu, borné à ±1,5, est ajouté à tous les scores affichés.</p>
     <p><b>Lieu</b> : <span id="locTxt"></span>. Le bouton « Ma position (GPS) » prend la position et l'altitude du téléphone ; « Saint-Paul » revient au site par défaut. Les nuits déjà enregistrées gardent leur prévision d'origine. <button type="button" id="locBtn" style="min-height:34px;padding:2px 10px;font-size:14px">Modifier</button></p>
   </div></details>
@@ -195,6 +214,17 @@ function apiUrl(base,extra){return `${base}?latitude=${cfg.lat}&longitude=${cfg.
 const uv=(s,d)=>{const r=d*Math.PI/180;return{u:-s*Math.sin(r),v:-s*Math.cos(r)}};
 
 /* ---- modèle de seeing ---- */
+function scoreRaw({jet,smax,smean,w,gust,rh,dT,hi}){
+  const S=0.6*smax+0.4*smean;
+  const pJ=jet>6?0.2*(jet-6)+0.001*(jet-6)**2:0;
+  const pS=S>2?0.3*(S-2)+0.06*(S-2)**2:0;
+  const pW=(w>3?0.12*(w-3)+0.02*(w-3)**2:0)+(gust-w>5?0.05*(gust-w-5):0);
+  const pH=rh>80?0.04*(rh-80):0;
+  const pT=Math.abs(dT)>0.7?0.5*(Math.abs(dT)-0.7):0;
+  const pC=0.008*hi;
+  return Math.max(0,Math.min(10,9.5-pJ-pS-pW-pH-pT-pC));
+}
+function shearChain(lv){let smax=0,lay='—',acc=0,dzs=0;for(let k=1;k<lv.length;k++){const a=lv[k-1],b=lv[k];const dz=Math.max(0.3,(b.z-a.z)/1000);const s=Math.hypot(b.u-a.u,b.v-a.v)/dz;acc+=s*dz;dzs+=dz;if(s>smax){smax=s;lay=a.n+'–'+b.n}}return{smax,lay,smean:dzs?acc/dzs:0}}
 function compute(H){
   const out=[];
   for(let i=0;i<H.time.length;i++){
@@ -203,25 +233,16 @@ function compute(H){
     const lv=[];
     if(ws!=null&&wd!=null)lv.push({n:'sol',z:cfg.alt+10,...uv(ws,wd)});
     LV.forEach(l=>{const s=g(`wind_speed_${l}hPa`),d=g(`wind_direction_${l}hPa`),z=g(`geopotential_height_${l}hPa`);if(s!=null&&d!=null&&z!=null&&z>cfg.alt+50)lv.push({n:l,z,...uv(s,d)})});
-    let smax=0,lay='—',acc=0,dzs=0;
-    for(let k=1;k<lv.length;k++){const a=lv[k-1],b=lv[k];const dz=Math.max(0.3,(b.z-a.z)/1000);const dv=Math.hypot(b.u-a.u,b.v-a.v);const s=dv/dz;acc+=s*dz;dzs+=dz;if(s>smax){smax=s;lay=a.n+'–'+b.n}}
-    const smean=dzs?acc/dzs:0;
+    const {smax,lay,smean}=shearChain(lv);
     const jet=g('wind_speed_200hPa')??0;
     const gust=g('wind_gusts_10m')??ws??0, w=ws??0;
     const rh=g('relative_humidity_2m')??0, T=g('temperature_2m');
     const Tp=i>0?H.temperature_2m[i-1]:null;
     const dT=(T!=null&&Tp!=null)?T-Tp:0;
     const hi=g('cloud_cover_high')??0;
-    const S=0.6*smax+0.4*smean;
-    const pJ=jet>6?0.2*(jet-6)+0.001*(jet-6)**2:0;
-    const pS=S>2?0.3*(S-2)+0.06*(S-2)**2:0;
-    const pW=(w>3?0.12*(w-3)+0.02*(w-3)**2:0)+(gust-w>5?0.05*(gust-w-5):0);
-    const pH=rh>80?0.04*(rh-80):0;
-    const pT=Math.abs(dT)>0.7?0.5*(Math.abs(dT)-0.7):0;
-    const pC=0.008*hi;
-    const raw=Math.max(0,Math.min(10,9.5-pJ-pS-pW-pH-pT-pC));
+    const raw=scoreRaw({jet,smax,smean,w,gust,rh,dT,hi});
     const t=H.time[i];
-    out.push({t,d:t.slice(0,10),h:+t.slice(11,13),raw,jet,smax,smean,lay,w,gust,T,dT,rh,dew:g('dew_point_2m'),cc:g('cloud_cover')??0,lo:g('cloud_cover_low'),mi:g('cloud_cover_mid'),hi});
+    out.push({t,lv,d:t.slice(0,10),h:+t.slice(11,13),raw,jet,smax,smean,lay,w,gust,T,dT,rh,dew:g('dew_point_2m'),cc:g('cloud_cover')??0,lo:g('cloud_cover_low'),mi:g('cloud_cover_mid'),hi});
   }
   return out;
 }
@@ -257,6 +278,7 @@ async function load(){
   await fillPreds();
   if(!night){const n=nowRun();night=n.h<7?addDay(n.d,-1):n.d}
   renderAll();loadRef();
+  loadSondes().then(()=>{renderSonde();renderJournal()});
   if(!trDone){trDone=true;runTr()}
 }
 async function histRows(d){
@@ -327,7 +349,8 @@ function renderJournal(){
   const b=bias();
   $('bias').innerHTML=b.on?`<b>Correction active : ${b.b>=0?'+':''}${f1(b.b)}/10</b> <span class="mut">(écart moyen ${f1(b.m)} sur ${b.n} nuits${Math.abs(b.m)>1.5?', limité à ±1,5':''})</span>`:`<span class="mut">${b.n}/3 nuits comparées. La correction automatique démarre à 3.</span>`;
   const js=[...journal].sort((a,z)=>z.d.localeCompare(a.d));
-  $('jt').innerHTML=js.map(j=>{const e=j.pred!=null?j.obs-j.pred:null;return`<tr><td>${esc(dlong(j.d))}</td><td>${f1(j.obs)} <span class="mut">(${f1(arc(j.obs))}″)</span></td><td>${j.pred!=null?f1(j.pred):'<span class="mut">indispo.</span>'}</td><td>${e==null?'—':(e>0?'+':'')+f1(e)}</td><td>${esc(j.note||'')}</td><td><button class="del" data-del="${esc(j.d)}" aria-label="Supprimer">Suppr.</button></td></tr>`}).join('')||'<tr><td colspan="6" class="mut" style="text-align:left">Aucune nuit enregistrée.</td></tr>';
+  let jch=false;js.forEach(j=>{if(j.sonde==null){const v=sondeNight(j.d);if(v!=null){j.sonde=v;jch=true}}});if(jch)LS.set('ssp.journal',journal);
+  $('jt').innerHTML=js.map(j=>{const e=j.pred!=null?j.obs-j.pred:null;return`<tr><td>${esc(dlong(j.d))}</td><td>${f1(j.obs)} <span class="mut">(${f1(arc(j.obs))}″)</span></td><td>${j.pred!=null?f1(j.pred):'<span class="mut">indispo.</span>'}</td><td>${e==null?'—':(e>0?'+':'')+f1(e)}</td><td>${typeof j.sonde==='number'?f1(j.sonde):'—'}</td><td>${esc(j.note||'')}</td><td><button class="del" data-del="${esc(j.d)}" aria-label="Supprimer">Suppr.</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mut" style="text-align:left">Aucune nuit enregistrée.</td></tr>';
   $('jx').value=JSON.stringify(journal);
 }
 $('jd').value=(()=>{const n=nowRun();return n.h<12?addDay(n.d,-1):n.d})();
@@ -343,7 +366,7 @@ $('jf').addEventListener('submit',async e=>{
 });
 $('jt').addEventListener('click',e=>{const d=e.target.dataset.del;if(!d)return;journal=journal.filter(j=>j.d!==d);LS.set('ssp.journal',journal);renderAll()});
 $('jcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('jx').value);$('jcopy').textContent='Copié'}catch(e){$('jx').select();$('jcopy').textContent='Sélectionné : copie manuelle'}setTimeout(()=>$('jcopy').textContent='Copier',2000)});
-$('jimp').addEventListener('click',async()=>{try{const a=JSON.parse($('jx').value);if(!Array.isArray(a))throw 0;journal=a.filter(j=>j&&/^\d{4}-\d{2}-\d{2}$/.test(j.d)&&typeof j.obs==='number').map(j=>({d:j.d,obs:j.obs,pred:typeof j.pred==='number'?j.pred:null,note:String(j.note||''),t:j.t||Date.now()}));LS.set('ssp.journal',journal);await fillPreds();renderAll()}catch(e){$('jx').value='Texte invalide : colle le JSON copié depuis le journal.'}});
+$('jimp').addEventListener('click',async()=>{try{const a=JSON.parse($('jx').value);if(!Array.isArray(a))throw 0;journal=a.filter(j=>j&&/^\d{4}-\d{2}-\d{2}$/.test(j.d)&&typeof j.obs==='number').map(j=>({d:j.d,obs:j.obs,pred:typeof j.pred==='number'?j.pred:null,sonde:typeof j.sonde==='number'?j.sonde:null,note:String(j.note||''),t:j.t||Date.now()}));LS.set('ssp.journal',journal);await fillPreds();renderAll()}catch(e){$('jx').value='Texte invalide : colle le JSON copié depuis le journal.'}});
 
 /* ---- nuit de référence ---- */
 async function loadRef(){
@@ -513,6 +536,71 @@ async function runTr(){
   trBusy=false;
 }
 $('trgo').addEventListener('click',runTr);
+
+/* ---- radiosondage de Gillot ---- */
+let sondes=null,soSel=0;
+async function loadSondes(){
+  for(const u of ['https://raw.githubusercontent.com/CalteauR/Seeing-/main/data/sondages.json','data/sondages.json']){
+    try{const r=await fetch(u+'?v='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.soundings)){sondes=j;return}}}catch(e){}}
+}
+const sTime=s=>Date.parse(s.t);
+const sLocKey=ms=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Indian/Reunion',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hour12:false}).format(new Date(ms)).replace(' ','T')+':00';
+function anaSonde(s){
+  const L=s.lv.map(([p,z,T,Td,d,v])=>({p,z,sp:v,...uv(v,d)})).filter(x=>x.z!=null).sort((a,b)=>a.z-b.z);
+  const at=z=>{for(let i=1;i<L.length;i++)if(L[i].z>=z){const a=L[i-1],b=L[i],f=(z-a.z)/((b.z-a.z)||1);return{u:a.u+f*(b.u-a.u),v:a.v+f*(b.v-a.v),z}}return null};
+  const atP=p=>{const P=[...L].sort((a,b)=>b.p-a.p);for(let i=1;i<P.length;i++)if(P[i].p<=p){const a=P[i-1],b=P[i],f=Math.log(a.p/p)/Math.log(a.p/b.p);return{z:a.z+f*(b.z-a.z),u:a.u+f*(b.u-a.u),v:a.v+f*(b.v-a.v)}}return null};
+  const fine=[];let fmax=0,fz=0;
+  for(let z=L[0].z+500;z<=16000;z+=250){const a=at(z-500),b=at(z+500);if(!a||!b)break;const sh=Math.hypot(b.u-a.u,b.v-a.v);fine.push({z,sh});if(sh>fmax){fmax=sh;fz=z}}
+  let vmax=0,vz=0;for(const x of L)if(x.z<17000&&x.sp>vmax){vmax=x.sp;vz=x.z}
+  const chain=[{n:'sol',z:L[0].z,u:L[0].u,v:L[0].v}];LV.forEach(l=>{const q=atP(l);if(q)chain.push({n:l,...q})});
+  const sh=shearChain(chain),j=atP(200);
+  return{L,fine,fmax,fz,vmax,vz,jet:j?Math.hypot(j.u,j.v):null,...sh};
+}
+function sondeScore(a,ms){
+  const r=rows.find(x=>x.t===sLocKey(ms));
+  return{score:a.jet==null?null:scoreRaw({jet:a.jet,smax:a.smax,smean:a.smean,w:r?r.w:2,gust:r?r.gust:4,rh:r?r.rh:75,dT:r?r.dT:0,hi:r?r.hi:0}),row:r};
+}
+function sondeNight(d){
+  if(!sondes)return null;const want=[d+'T12',addDay(d,1)+'T00'];
+  const sc=sondes.soundings.filter(s=>want.includes(s.t.slice(0,13))).map(s=>sondeScore(anaSonde(s),sTime(s)).score).filter(x=>x!=null);
+  return sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:null;
+}
+const soFig=$('sofig'),soSvg=$('sosvg');
+function drawSonde(){
+  const W=soFig.clientWidth,H=soFig.clientHeight;if(!W||!sondes||!sondes.soundings.length){soSvg.innerHTML='';return}
+  const s=sondes.soundings[soSel],a=anaSonde(s),r=sondeScore(a,sTime(s)).row;
+  const mlv=r?r.lv.map(x=>({z:x.z,v:Math.hypot(x.u,x.v)})):[];
+  const vM=Math.max(30,...a.L.filter(x=>x.z<16000).map(x=>x.sp),...mlv.map(x=>x.v))*1.1;
+  const l=38,rr=12,t=12,b=34,iw=W-l-rr,ih=H-t-b,X=v=>l+iw*v/vM,Y=z=>t+ih*(1-z/16000);
+  let g='';
+  for(const f of a.fine){if(f.sh<5)continue;g+=`<rect x="${l}" y="${Y(f.z+125)}" width="${iw}" height="${Math.max(1,Y(f.z-125)-Y(f.z+125))}" fill="${f.sh>=8?'#e5484d':'#f0882e'}" opacity="${f.sh>=8?.32:.2}"/>`}
+  for(let z=0;z<=16;z+=4)g+=`<line x1="${l}" x2="${l+iw}" y1="${Y(z*1000)}" y2="${Y(z*1000)}" stroke="#26314f"/><text x="${l-6}" y="${Y(z*1000)+4}" fill="#93a0bd" font-size="12" text-anchor="end">${z} km</text>`;
+  const step=vM>60?20:10;for(let v=0;v<=vM;v+=step)g+=`<text x="${X(v)}" y="${H-14}" fill="#93a0bd" font-size="12" text-anchor="middle">${v}</text>`;
+  g+=`<text x="${l+iw}" y="${H-2}" fill="#93a0bd" font-size="12" text-anchor="end">vent m/s</text>`;
+  g+=`<polyline points="${a.L.filter(x=>x.z<=16000).map(x=>X(x.sp).toFixed(1)+','+Y(x.z).toFixed(1)).join(' ')}" fill="none" stroke="#e7ecf6" stroke-width="2"/>`;
+  if(mlv.length)g+=`<polyline points="${mlv.map(x=>X(x.v).toFixed(1)+','+Y(x.z).toFixed(1)).join(' ')}" fill="none" stroke="#8fb4ff" stroke-width="2" stroke-dasharray="5 4"/>`+mlv.map(x=>`<circle cx="${X(x.v)}" cy="${Y(x.z)}" r="4" fill="#8fb4ff"/>`).join('');
+  soSvg.innerHTML=g;
+}
+const sro=new ResizeObserver(drawSonde);sro.observe(soFig);
+function renderSonde(){
+  const box=$('sobox'),sel=$('sosel');
+  if(!sondes||!sondes.soundings.length){box.innerHTML=`<p class="mut">Pas encore de sondage disponible : le robot GitHub n'a pas encore récupéré de données${sondes&&sondes.last_errors&&sondes.last_errors.length?' (dernière erreur : '+esc(sondes.last_errors[sondes.last_errors.length-1])+')':''}.</p>`;sel.innerHTML='';drawSonde();return}
+  sel.innerHTML=sondes.soundings.map((s,i)=>`<option value="${i}"${i===soSel?' selected':''}>${esc(fT(sTime(s)))} (${esc(s.t.slice(11,13))}Z)</option>`).join('');
+  const s=sondes.soundings[soSel],ms=sTime(s),a=anaSonde(s),{score,row:r}=sondeScore(a,ms);
+  const cl=v=>v>=8?'c-r':v>=5?'c-o':'';const kmz=z=>f1(z/1000)+' km';
+  const mod=r?sc(r):null;
+  box.innerHTML=`<table class="num so"><thead><tr><th></th><th>Sondage</th><th>Modèle</th></tr></thead><tbody>
+  <tr><td>Jet à 200 hPa</td><td>${f1(a.jet)} m/s</td><td>${r?f1(r.jet)+' m/s':'—'}</td></tr>
+  <tr><td>Vent maximal</td><td>${f1(a.vmax)} m/s à ${kmz(a.vz)}</td><td>${r?f1(Math.max(...r.lv.map(x=>Math.hypot(x.u,x.v))))+' m/s':'—'}</td></tr>
+  <tr><td>Cisaillement max (mêmes couches)</td><td class="${cl(a.smax)}" style="color:var(--c,inherit)">${f1(a.smax)} m/s/km (${esc(a.lay)})</td><td class="${r?cl(r.smax):''}" style="color:var(--c,inherit)">${r?f1(r.smax)+' m/s/km ('+esc(r.lay)+')':'—'}</td></tr>
+  <tr><td>Cisaillement moyen</td><td>${f1(a.smean)} m/s/km</td><td>${r?f1(r.smean)+' m/s/km':'—'}</td></tr>
+  <tr><td>Cisaillement fin (sur 1 km)</td><td class="${cl(a.fmax)}" style="color:var(--c,inherit)">${f1(a.fmax)} m/s/km à ${kmz(a.fz)}</td><td class="mut">non résolu</td></tr>
+  <tr><td>Score de seeing</td><td><b>${score==null?'—':f1(score)+'/10 · '+f1(arc(score))+'″'}</b></td><td>${mod==null?'—':f1(mod)+'/10 · '+f1(arc(mod))+'″'}</td></tr>
+  </tbody></table>
+  <p class="mut sm">Sondage de ${esc(fT(ms))} (heure de La Réunion). Le score « sondage » reprend la formule de l'appli avec le jet et le cisaillement mesurés par le ballon, et le vent au sol, l'humidité et les nuages prévus pour Saint-Paul.${r?'':' Pas de prévision du modèle conservée pour cette heure.'}</p>`;
+  drawSonde();
+}
+$('sosel').addEventListener('change',e=>{soSel=+e.target.value;renderSonde()});
 
 let lastLoad=0;
 function setCfg(c){cfg=c;trDone=false;LS.set('ssp.cfg',cfg);for(const k in histCache)delete histCache[k];LS.set('ssp.hist',{});lastLoad=Date.now();load()}

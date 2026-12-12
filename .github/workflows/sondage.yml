@@ -1,0 +1,21 @@
+name: Sondage Gillot
+on:
+  schedule:
+    - cron: '35 2,5,14,17 * * *'
+  workflow_dispatch:
+  push:
+    paths: ['scripts/sondage.py', '.github/workflows/sondage.yml']
+permissions:
+  contents: write
+concurrency: sondage
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/sondage.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/sondages.json
+          git diff --cached --quiet || (git commit -m "Sondage Gillot" && git pull --rebase && git push)

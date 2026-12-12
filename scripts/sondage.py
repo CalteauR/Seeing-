@@ -49,6 +49,17 @@ def parse(txt):
             return lv
     return None
 
+STD = {1000, 925, 850, 700, 500, 400, 300, 250, 200, 150, 100}
+
+def thin(lv):
+    """Garde un point tous les 50 m environ (plus les niveaux standard) pour alléger le fichier."""
+    out, last = [], -1e9
+    for l in sorted(lv, key=lambda x: x[1]):
+        if l[1] - last >= 50 or l[0] in STD:
+            out.append(l)
+            last = l[1]
+    return out
+
 def main():
     data = {'station': ST, 'name': 'Saint-Denis Gillot', 'soundings': []}
     if os.path.exists(OUT):
@@ -83,9 +94,11 @@ def main():
             except Exception as e:
                 errors.append(f'{key}: {type(e).__name__} {e}'[:160])
         if lv:
-            data['soundings'].append({'t': key + ':00Z', 'lv': lv})
+            data['soundings'].append({'t': key + ':00Z', 'lv': thin(lv)})
             have.add(key)
             print('ok', key, len(lv), 'niveaux')
+    for snd in data['soundings']:
+        snd['lv'] = thin(snd['lv'])
     data['soundings'].sort(key=lambda s: s['t'], reverse=True)
     extra = [s for s in data['soundings'] if s['t'][:13] in EXTRA]
     recent = [s for s in data['soundings'] if s['t'][:13] not in EXTRA][:KEEP]

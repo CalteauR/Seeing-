@@ -549,11 +549,12 @@ function anaSonde(s){
   const L=s.lv.map(([p,z,T,Td,d,v])=>({p,z,sp:v,...uv(v,d)})).filter(x=>x.z!=null).sort((a,b)=>a.z-b.z);
   const at=z=>{for(let i=1;i<L.length;i++)if(L[i].z>=z){const a=L[i-1],b=L[i],f=(z-a.z)/((b.z-a.z)||1);return{u:a.u+f*(b.u-a.u),v:a.v+f*(b.v-a.v),z}}return null};
   const atP=p=>{const P=[...L].sort((a,b)=>b.p-a.p);for(let i=1;i<P.length;i++)if(P[i].p<=p){const a=P[i-1],b=P[i],f=Math.log(a.p/p)/Math.log(a.p/b.p);return{z:a.z+f*(b.z-a.z),u:a.u+f*(b.u-a.u),v:a.v+f*(b.v-a.v)}}return null};
+  const sm=(z,w)=>{let u=0,v=0,n=0;for(const x of L)if(Math.abs(x.z-z)<=w){u+=x.u;v+=x.v;n++}return n?{u:u/n,v:v/n,z}:at(z)};
   const fine=[];let fmax=0,fz=0;
-  for(let z=L[0].z+500;z<=16000;z+=250){const a=at(z-500),b=at(z+500);if(!a||!b)break;const sh=Math.hypot(b.u-a.u,b.v-a.v);fine.push({z,sh});if(sh>fmax){fmax=sh;fz=z}}
+  for(let z=L[0].z+500;z<=16000;z+=250){const a=sm(z-500,150),b=sm(z+500,150);if(!a||!b)break;const sh=Math.hypot(b.u-a.u,b.v-a.v);fine.push({z,sh});if(z<=13500&&sh>fmax){fmax=sh;fz=z}}
   let vmax=0,vz=0;for(const x of L)if(x.z<17000&&x.sp>vmax){vmax=x.sp;vz=x.z}
-  const chain=[{n:'sol',z:L[0].z,u:L[0].u,v:L[0].v}];LV.forEach(l=>{const q=atP(l);if(q)chain.push({n:l,...q})});
-  const sh=shearChain(chain),j=atP(200);
+  const s0=sm(L[0].z+50,60),chain=[{n:'sol',z:L[0].z,u:s0.u,v:s0.v}];LV.forEach(l=>{const q=atP(l);if(q)chain.push({n:l,...sm(q.z,300)})});
+  const sh=shearChain(chain),j0=atP(200),j=j0&&sm(j0.z,300);
   return{L,fine,fmax,fz,vmax,vz,jet:j?Math.hypot(j.u,j.v):null,...sh};
 }
 function sondeScore(a,ms){
@@ -594,7 +595,7 @@ function renderSonde(){
   <tr><td>Vent maximal</td><td>${f1(a.vmax)} m/s à ${kmz(a.vz)}</td><td>${r?f1(Math.max(...r.lv.map(x=>Math.hypot(x.u,x.v))))+' m/s':'—'}</td></tr>
   <tr><td>Cisaillement max (mêmes couches)</td><td class="${cl(a.smax)}" style="color:var(--c,inherit)">${f1(a.smax)} m/s/km (${esc(a.lay)})</td><td class="${r?cl(r.smax):''}" style="color:var(--c,inherit)">${r?f1(r.smax)+' m/s/km ('+esc(r.lay)+')':'—'}</td></tr>
   <tr><td>Cisaillement moyen</td><td>${f1(a.smean)} m/s/km</td><td>${r?f1(r.smean)+' m/s/km':'—'}</td></tr>
-  <tr><td>Cisaillement fin (sur 1 km)</td><td class="${cl(a.fmax)}" style="color:var(--c,inherit)">${f1(a.fmax)} m/s/km à ${kmz(a.fz)}</td><td class="mut">non résolu</td></tr>
+  <tr><td>Cisaillement fin (sur 1 km, jusqu'à 13,5 km)</td><td class="${cl(a.fmax)}" style="color:var(--c,inherit)">${f1(a.fmax)} m/s/km à ${kmz(a.fz)}</td><td class="mut">non résolu</td></tr>
   <tr><td>Score de seeing</td><td><b>${score==null?'—':f1(score)+'/10 · '+f1(arc(score))+'″'}</b></td><td>${mod==null?'—':f1(mod)+'/10 · '+f1(arc(mod))+'″'}</td></tr>
   </tbody></table>
   <p class="mut sm">Sondage de ${esc(fT(ms))} (heure de La Réunion). Le score « sondage » reprend la formule de l'appli avec le jet et le cisaillement mesurés par le ballon, et le vent au sol, l'humidité et les nuages prévus pour Saint-Paul.${r?'':' Pas de prévision du modèle conservée pour cette heure.'}</p>`;

@@ -3,9 +3,10 @@
   {
    "d": "2024-12-11",
    "obs": 8,
-   "pred": null,
+   "pred": 7.777372331326214,
    "note": "Nuit de référence (meilleure nuit)",
-   "t": 1797138620194
+   "t": 1797138620194,
+   "sonde": 6.645406540548166
   }
  ],
  "deleted": {}

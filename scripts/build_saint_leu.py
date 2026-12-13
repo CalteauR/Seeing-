@@ -18,6 +18,7 @@ R("async function load(){\n",
   "async function load(){\n  if(cfg.alt==null){try{const j=await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${cfg.lat}&longitude=${cfg.lon}`)).json();cfg.alt=Math.max(0,Math.round(j.elevation[0]));LS.set('ssp.cfg',cfg)}catch(e){cfg.alt=0}}\n")
 R("path:'journal/saint-paul.json'", "path:'journal/saint-leu.json'")
 R("'data/sondages.json']", "'../data/sondages.json']")
+R("Cette nuit a été observée à Saint-Leu : note-la dans l'appli de Saint-Leu, pas ici. Elle sert ici de repère sur ce que donnent les modèles par une très bonne nuit.", "Ta meilleure nuit à Saint-Leu. Saisis ton seeing observé ce soir-là dans le journal (date 11/12/2024) : il comptera dans la correction.")
 n = s.count("'ssp.")
 s = s.replace("'ssp.", "'ssl.")
 os.makedirs('saint-leu', exist_ok=True)

@@ -157,7 +157,7 @@ textarea{width:100%;min-height:90px;font-size:13px}
         <button type="submit">Enregistrer la nuit</button>
         <div class="mut sm" id="jstat"></div>
       </form>
-      <div class="ref card" style="background:var(--p2)" id="ref"><b>Nuit de référence : 11 décembre 2024</b><div class="mut sm">Chargement…</div></div>
+      <div class="ref card" style="background:var(--p2)" id="ref"><b>Nuit de référence : 11 décembre 2024 (Saint-Leu)</b><div class="mut sm">Chargement…</div></div>
     </div>
     <div class="card">
       <div id="bias" class="sm" style="margin-bottom:10px"></div>
@@ -381,8 +381,8 @@ $('jimp').addEventListener('click',async()=>{try{const a=JSON.parse($('jx').valu
 async function loadRef(){
   const d='2024-12-11',el=$('ref');
   try{const rr=await histRows(d);const n=addDay(d,1);const s=rr.filter(r=>(r.d===d&&r.h>=20)||(r.d===n&&r.h<=3));const m=k=>s.reduce((a,r)=>a+r[k],0)/s.length;const raw=m('raw');
-    el.innerHTML=`<b>Nuit de référence : 11 décembre 2024</b><div class="sm num" style="margin-top:6px">Le modèle brut l'évalue à <b>${f1(raw)}/10 (${f1(arc(raw))}″)</b>.<br>Jet ${f1(m('jet'))} m/s · cisaillement max ${f1(m('smax'))} m/s/km · vent sol ${f1(m('w'))} m/s · nuages ${f0(m('cc'))} %</div><div class="mut sm" style="margin-top:6px">Saisis ton seeing observé ce soir-là dans le journal (date 11/12/2024) : il comptera dans la correction.</div>`;
-  }catch(e){el.innerHTML='<b>Nuit de référence : 11 décembre 2024</b><div class="mut sm">Archives Open-Meteo injoignables pour le moment.</div>'}
+    el.innerHTML=`<b>Nuit de référence : 11 décembre 2024 (Saint-Leu)</b><div class="sm num" style="margin-top:6px">Le modèle brut l'évalue à <b>${f1(raw)}/10 (${f1(arc(raw))}″)</b>.<br>Jet ${f1(m('jet'))} m/s · cisaillement max ${f1(m('smax'))} m/s/km · vent sol ${f1(m('w'))} m/s · nuages ${f0(m('cc'))} %</div><div class="mut sm" style="margin-top:6px">Ta meilleure nuit à Saint-Leu. Saisis ton seeing observé ce soir-là dans le journal (date 11/12/2024) : il comptera dans la correction.</div>`;
+  }catch(e){el.innerHTML='<b>Nuit de référence : 11 décembre 2024 (Saint-Leu)</b><div class="mut sm">Archives Open-Meteo injoignables pour le moment.</div>'}
 }
 
 $('tabs').addEventListener('click',e=>{const d=e.target.closest('button')?.dataset.d;if(d){night=d;renderAll()}});

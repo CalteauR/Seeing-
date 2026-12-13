@@ -1,7 +1,7 @@
 name: Sondage Gillot
 on:
   schedule:
-    - cron: '35 2,5,14,17 * * *'
+    - cron: '17 * * * *'
   workflow_dispatch:
   push:
     paths: ['scripts/sondage.py', '.github/workflows/sondage.yml']

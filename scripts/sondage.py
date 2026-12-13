@@ -10,8 +10,16 @@ EXTRA = ['2024-12-11T12', '2024-12-12T00']  # nuit de référence du 11/12/2024
 UA = {'User-Agent': 'Mozilla/5.0 (seeing-app; github.com/CalteauR/Seeing-)'}
 
 def get(u):
-    with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60) as f:
-        return f.read().decode('utf-8', 'replace')
+    import time, urllib.error
+    for k in range(4):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60) as f:
+                return f.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504) and k < 3:
+                time.sleep(30 * (k + 1))   # serveur du Wyoming saturé : on réessaie
+                continue
+            raise
 
 def urls(t):
     yield f"https://weather.uwyo.edu/wsgi/sounding?datetime={t:%Y-%m-%d}%20{t:%H}:00:00&id={ST}&type=TEXT:LIST"

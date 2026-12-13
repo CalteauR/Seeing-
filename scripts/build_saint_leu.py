@@ -13,9 +13,10 @@ R('hidden>Saint-Paul</button>', 'hidden>Saint-Leu</button>')
 R('« Saint-Paul » revient', '« Saint-Leu » revient')
 R("const DEF={lat:-21.0097,lon:55.2700,alt:311,name:'Saint-Paul'};",
   "const DEF={lat:-21.17472,lon:55.29639,alt:null,name:'Saint-Leu'};")
-R("les nuages prévus pour Saint-Paul.", "les nuages prévus pour Saint-Leu.")
+R("la prévision pour Saint-Paul, car", "la prévision pour Saint-Leu, car")
 R("async function load(){\n",
   "async function load(){\n  if(cfg.alt==null){try{const j=await (await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${cfg.lat}&longitude=${cfg.lon}`)).json();cfg.alt=Math.max(0,Math.round(j.elevation[0]));LS.set('ssp.cfg',cfg)}catch(e){cfg.alt=0}}\n")
+R("path:'journal/saint-paul.json'", "path:'journal/saint-leu.json'")
 R("'data/sondages.json']", "'../data/sondages.json']")
 n = s.count("'ssp.")
 s = s.replace("'ssp.", "'ssl.")

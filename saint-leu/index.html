@@ -87,7 +87,7 @@ label.chk input{min-height:0;width:20px;height:20px}
     <label class="chk"><input type="checkbox" id="all"> Toutes les heures</label>
   </div>
   <div class="tbox"><table class="num">
-    <thead><tr><th>Heure</th><th>Score /10</th><th>Seeing ″</th><th>Nuages %</th><th>Bas %</th><th>Moyen %</th><th>Haut %</th><th>Jet 200 hPa<br>m/s</th><th>Cisaill. max<br>m/s/km</th><th>Couche<br>cisaillée</th><th>Cisaill. moy.<br>m/s/km</th><th>Vent sol<br>m/s</th><th>Rafales<br>m/s</th><th>Temp.<br>°C</th><th>Var. T<br>°C/h</th><th>Humidité<br>%</th><th>Rosée<br>°C</th></tr></thead>
+    <thead><tr><th>Heure</th><th>Score /10</th><th>Seeing ″</th><th>Nuages %</th><th>Bas %</th><th>Moyen %</th><th>Haut %</th><th>Jet max<br>m/s</th><th>Cisaill. max<br>m/s/km</th><th>Couche<br>cisaillée</th><th>Cisaill. moy.<br>m/s/km</th><th>Vent sol<br>m/s</th><th>Rafales<br>m/s</th><th>Temp.<br>°C</th><th>Var. T<br>°C/h</th><th>Humidité<br>%</th><th>Rosée<br>°C</th></tr></thead>
     <tbody id="tb"></tbody>
   </table></div>
   <p class="mut sm">Score et seeing affichés corrigés par le journal quand la correction est active. Cisaillement : écart vectoriel du vent entre niveaux successifs (sol, 850, 700, 500, 300, 250, 200 hPa) divisé par l'épaisseur de la couche.</p>
@@ -162,6 +162,12 @@ textarea{width:100%;min-height:90px;font-size:13px}
     <div class="card">
       <div id="bias" class="sm" style="margin-bottom:10px"></div>
       <div class="tbox" style="max-height:420px"><table class="jl num"><thead><tr><th>Nuit</th><th>Observé</th><th>Prévu</th><th>Écart</th><th>Sondage</th><th>Note</th><th></th></tr></thead><tbody id="jt"></tbody></table></div>
+      <details style="margin-top:12px" id="ghd"><summary>Sauvegarde automatique sur GitHub</summary>
+        <p class="sm" id="ghst">Sauvegarde automatique inactive.</p>
+        <p class="mut sm">Colle ici une clé d'accès GitHub (jeton « fine-grained » limité au dépôt Seeing-, droit « Contents : Read and write »). Elle reste enregistrée dans ce navigateur, sert aux deux applis, et le journal se sauvegarde alors tout seul à chaque modification. Le fichier du journal est public, comme le reste du dépôt.</p>
+        <input type="password" id="ghk" autocomplete="off" placeholder="github_pat_…" style="width:100%">
+        <div class="row" style="margin-top:8px;flex-wrap:wrap"><button type="button" id="ghsave">Enregistrer la clé</button><button type="button" id="ghsync">Synchroniser</button><button type="button" id="ghdel">Oublier la clé</button></div>
+      </details>
       <details style="margin-top:12px"><summary>Sauvegarde du journal (copier / importer)</summary>
         <p class="mut sm">Le journal est gardé dans ce navigateur. Copie-le pour le sauvegarder ou le transférer sur un autre appareil.</p>
         <textarea id="jx" spellcheck="false"></textarea>
@@ -178,7 +184,7 @@ textarea{width:100%;min-height:90px;font-size:13px}
   <details class="card"><summary><b>Méthode et calibration</b></summary>
   <div class="meth sm" style="margin-top:12px">
     <p>Le score part de 9,5/10 et perd des points pour chaque source de turbulence. Aucune pénalité n'est plafonnée : seul le score final est borné entre 0 et 10.</p>
-    <p><b>Jet stream 200 hPa</b> : pénalité dès 6 m/s, 0,2 point par m/s plus un petit terme quadratique. Vers 17 m/s, avec un cisaillement et un vent modérés, le score tombe vers 6/10, soit environ 2″ : le cas « pas si mal » des 2–2,5″ annoncés par Meteoblue. Vers 30 m/s il descend vers 3/10 (≈ 3,2″).</p>
+    <p><b>Jet stream</b> : vent maximal entre 300 et 150 hPa (9 à 14 km), dans le modèle comme dans le sondage ; pénalité dès 6 m/s, 0,2 point par m/s plus un petit terme quadratique. Vers 17 m/s, avec un cisaillement et un vent modérés, le score tombe vers 6/10, soit environ 2″ : le cas « pas si mal » des 2–2,5″ annoncés par Meteoblue. Vers 30 m/s il descend vers 3/10 (≈ 3,2″).</p>
     <p><b>Cisaillement</b> : on combine le cisaillement maximal (60 %) et moyen (40 %) entre couches. Au-delà de 2 m/s/km la pénalité croît de 0,3 point par m/s/km plus un terme quadratique : 5 m/s/km retire 1,4 point, 7 m/s/km en retire 3, 10 m/s/km en retire plus de 6. C'est le cas des sondages de Gillot qui montrent du cisaillement.</p>
     <p><b>Vent au sol</b> au-delà de 3 m/s et rafales très supérieures au vent moyen ; <b>humidité</b> au-delà de 80 % ; <b>variation de température</b> de plus de 0,7 °C/h (turbulence locale) ; <b>nuages hauts</b> (souvent associés au jet).</p>
     <p><b>Secondes d'arc</b> : seeing = 0,6 + (10 − score) × 0,38. 10/10 ≈ 0,6″, 7/10 ≈ 1,7″, 5/10 ≈ 2,5″, 0/10 ≈ 4,4″.</p>
@@ -195,7 +201,7 @@ const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const DEF={lat:-21.17472,lon:55.29639,alt:null,name:'Saint-Leu'};
 let cfg=Object.assign({},DEF,LS.get('ssl.cfg',{}));
-const LV=[850,700,500,300,250,200];
+const LV=[850,700,500,300,250,200,150],JETL=[300,250,200,150];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f1=x=>x==null||isNaN(x)?'—':x.toFixed(1).replace('.',',');
 const f0=x=>x==null||isNaN(x)?'—':Math.round(x).toString();
@@ -234,7 +240,7 @@ function compute(H){
     if(ws!=null&&wd!=null)lv.push({n:'sol',z:cfg.alt+10,...uv(ws,wd)});
     LV.forEach(l=>{const s=g(`wind_speed_${l}hPa`),d=g(`wind_direction_${l}hPa`),z=g(`geopotential_height_${l}hPa`);if(s!=null&&d!=null&&z!=null&&z>cfg.alt+50)lv.push({n:l,z,...uv(s,d)})});
     const {smax,lay,smean}=shearChain(lv);
-    const jet=g('wind_speed_200hPa')??0;
+    const jet=Math.max(0,...JETL.map(l=>g(`wind_speed_${l}hPa`)??0));
     const gust=g('wind_gusts_10m')??ws??0, w=ws??0;
     const rh=g('relative_humidity_2m')??0, T=g('temperature_2m');
     const Tp=i>0?H.temperature_2m[i-1]:null;
@@ -250,7 +256,8 @@ function nightMean(rows,d){const n=addDay(d,1);const s=rows.filter(r=>(r.d===d&&
 
 /* ---- état ---- */
 let rows=[],night=null,showAll=false,journal=LS.get('ssl.journal',[]),updated=null;
-const histCache=LS.get('ssl.hist',{});
+let histCache=LS.get('ssl.hist',{});
+if(LS.get('ssl.model',1)<2){journal.forEach(j=>{j.pred=null;j.sonde=null});LS.set('ssl.journal',journal);LS.set('ssl.model',2)}
 function bias(){const c=journal.filter(j=>j.pred!=null);if(c.length<3)return{n:c.length,b:0,on:false};const m=c.reduce((a,j)=>a+(j.obs-j.pred),0)/c.length;return{n:c.length,b:Math.max(-1.5,Math.min(1.5,m)),on:true,m}}
 const sc=r=>r1(Math.max(0,Math.min(10,r.raw+bias().b)));
 
@@ -280,10 +287,11 @@ async function load(){
   if(!night){const n=nowRun();night=n.h<7?addDay(n.d,-1):n.d}
   renderAll();loadRef();
   loadSondes().then(()=>{renderSonde();renderJournal()});
+  syncJ();
   if(!trDone){trDone=true;runTr()}
 }
 async function histRows(d){
-  if(histCache[d])return compute(histCache[d]);
+  if(histCache[d]&&histCache[d].wind_speed_150hPa)return compute(histCache[d]);
   const r=await fetch(apiUrl('https://historical-forecast-api.open-meteo.com/v1/forecast',`&start_date=${d}&end_date=${addDay(d,1)}`));
   if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j.hourly)throw new Error('vide');
   histCache[d]=j.hourly;LS.set('ssl.hist',histCache);return compute(j.hourly);
@@ -363,11 +371,11 @@ $('jf').addEventListener('submit',async e=>{
   journal=journal.filter(j=>j.d!==d);journal.push({d,obs:r1(obs),pred,note:$('jn').value.trim(),t:Date.now()});
   LS.set('ssl.journal',journal);
   $('jstat').textContent=pred==null?'Nuit enregistrée, mais prévision introuvable : elle ne compte pas dans la correction.':`Nuit enregistrée. Prévu ${f1(pred)}/10, observé ${f1(obs)}/10.`;
-  $('jv').value='';$('jn').value='';renderAll();
+  $('jv').value='';$('jn').value='';renderAll();syncJ();
 });
-$('jt').addEventListener('click',e=>{const d=e.target.dataset.del;if(!d)return;journal=journal.filter(j=>j.d!==d);LS.set('ssl.journal',journal);renderAll()});
+$('jt').addEventListener('click',e=>{const d=e.target.dataset.del;if(!d)return;journal=journal.filter(j=>j.d!==d);jdel[d]=Date.now();LS.set('ssl.jdel',jdel);LS.set('ssl.journal',journal);renderAll();syncJ()});
 $('jcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('jx').value);$('jcopy').textContent='Copié'}catch(e){$('jx').select();$('jcopy').textContent='Sélectionné : copie manuelle'}setTimeout(()=>$('jcopy').textContent='Copier',2000)});
-$('jimp').addEventListener('click',async()=>{try{const a=JSON.parse($('jx').value);if(!Array.isArray(a))throw 0;journal=a.filter(j=>j&&/^\d{4}-\d{2}-\d{2}$/.test(j.d)&&typeof j.obs==='number').map(j=>({d:j.d,obs:j.obs,pred:typeof j.pred==='number'?j.pred:null,sonde:typeof j.sonde==='number'?j.sonde:null,note:String(j.note||''),t:j.t||Date.now()}));LS.set('ssl.journal',journal);await fillPreds();renderAll()}catch(e){$('jx').value='Texte invalide : colle le JSON copié depuis le journal.'}});
+$('jimp').addEventListener('click',async()=>{try{const a=JSON.parse($('jx').value);if(!Array.isArray(a))throw 0;journal=a.filter(j=>j&&/^\d{4}-\d{2}-\d{2}$/.test(j.d)&&typeof j.obs==='number').map(j=>({d:j.d,obs:j.obs,pred:typeof j.pred==='number'?j.pred:null,sonde:typeof j.sonde==='number'?j.sonde:null,note:String(j.note||''),t:j.t||Date.now()}));LS.set('ssl.journal',journal);await fillPreds();renderAll();syncJ()}catch(e){$('jx').value='Texte invalide : colle le JSON copié depuis le journal.'}});
 
 /* ---- nuit de référence ---- */
 async function loadRef(){
@@ -552,15 +560,19 @@ function anaSonde(s){
   const atP=p=>{const P=[...L].sort((a,b)=>b.p-a.p);for(let i=1;i<P.length;i++)if(P[i].p<=p){const a=P[i-1],b=P[i],f=Math.log(a.p/p)/Math.log(a.p/b.p);return{z:a.z+f*(b.z-a.z),u:a.u+f*(b.u-a.u),v:a.v+f*(b.v-a.v)}}return null};
   const sm=(z,w)=>{let u=0,v=0,n=0;for(const x of L)if(Math.abs(x.z-z)<=w){u+=x.u;v+=x.v;n++}return n?{u:u/n,v:v/n,z}:at(z)};
   const fine=[];let fmax=0,fz=0;
-  for(let z=L[0].z+500;z<=16000;z+=250){const a=sm(z-500,150),b=sm(z+500,150);if(!a||!b)break;const sh=Math.hypot(b.u-a.u,b.v-a.v);fine.push({z,sh});if(z<=13500&&sh>fmax){fmax=sh;fz=z}}
+  for(let z=L[0].z+500;z<=16000;z+=250){const a=sm(z-500,150),b=sm(z+500,150);if(!a||!b)break;const sh=Math.hypot(b.u-a.u,b.v-a.v);fine.push({z,sh});if(z>=1500&&z<=13500&&sh>fmax){fmax=sh;fz=z}}
   let vmax=0,vz=0;for(const x of L)if(x.z<17000&&x.sp>vmax){vmax=x.sp;vz=x.z}
-  const s0=sm(L[0].z+50,60),chain=[{n:'sol',z:L[0].z,u:s0.u,v:s0.v}];LV.forEach(l=>{const q=atP(l);if(q)chain.push({n:l,...sm(q.z,300)})});
-  const sh=shearChain(chain),j0=atP(200),j=j0&&sm(j0.z,300);
-  return{L,fine,fmax,fz,vmax,vz,jet:j?Math.hypot(j.u,j.v):null,...sh};
+  const chain=[];LV.forEach(l=>{const q=atP(l);if(q)chain.push({n:l,...sm(q.z,300)})});
+  const sh=shearChain(chain);let jet=null;for(const l of JETL){const q=atP(l);if(q){const w=sm(q.z,300),v=Math.hypot(w.u,w.v);if(jet==null||v>jet)jet=v}}
+  return{L,fine,fmax,fz,vmax,vz,jet,...sh};
 }
+function lowLayer(r){if(!r||!r.lv||r.lv.length<2||r.lv[0].n!=='sol')return null;const a=r.lv[0],b=r.lv[1],dz=Math.max(0.3,(b.z-a.z)/1000);return{s:Math.hypot(b.u-a.u,b.v-a.v)/dz,dz}}
+function upperModel(r){return r&&r.lv?shearChain(r.lv.filter(x=>x.n!=='sol')):null}
 function sondeScore(a,ms){
-  const r=rows.find(x=>x.t===sLocKey(ms));
-  return{score:a.jet==null?null:scoreRaw({jet:a.jet,smax:a.smax,smean:a.smean,w:r?r.w:2,gust:r?r.gust:4,rh:r?r.rh:75,dT:r?r.dT:0,hi:r?r.hi:0}),row:r};
+  const r=rows.find(x=>x.t===sLocKey(ms)),lo=lowLayer(r);
+  let smax=a.smax,smean=a.smean;
+  if(lo){const dzU=a.L.length?Math.max(0.3,((a.L.find(x=>x.p<=150)||a.L[a.L.length-1]).z-1500)/1000):10;smax=Math.max(a.smax,lo.s);smean=(a.smean*dzU+lo.s*lo.dz)/(dzU+lo.dz)}
+  return{score:a.jet==null?null:scoreRaw({jet:a.jet,smax,smean,w:r?r.w:2,gust:r?r.gust:4,rh:r?r.rh:75,dT:r?r.dT:0,hi:r?r.hi:0}),row:r};
 }
 function sondeNight(d){
   if(!sondes)return null;const want=[d+'T12',addDay(d,1)+'T00'];
@@ -575,7 +587,7 @@ function drawSonde(){
   const vM=Math.max(30,...a.L.filter(x=>x.z<16000).map(x=>x.sp),...mlv.map(x=>x.v))*1.1;
   const l=38,rr=12,t=12,b=34,iw=W-l-rr,ih=H-t-b,X=v=>l+iw*v/vM,Y=z=>t+ih*(1-z/16000);
   let g='';
-  for(const f of a.fine){if(f.sh<5)continue;g+=`<rect x="${l}" y="${Y(f.z+125)}" width="${iw}" height="${Math.max(1,Y(f.z-125)-Y(f.z+125))}" fill="${f.sh>=8?'#e5484d':'#f0882e'}" opacity="${f.sh>=8?.32:.2}"/>`}
+  for(const f of a.fine){if(f.sh<5||f.z<1500)continue;g+=`<rect x="${l}" y="${Y(f.z+125)}" width="${iw}" height="${Math.max(1,Y(f.z-125)-Y(f.z+125))}" fill="${f.sh>=8?'#e5484d':'#f0882e'}" opacity="${f.sh>=8?.32:.2}"/>`}
   for(let z=0;z<=16;z+=4)g+=`<line x1="${l}" x2="${l+iw}" y1="${Y(z*1000)}" y2="${Y(z*1000)}" stroke="#26314f"/><text x="${l-6}" y="${Y(z*1000)+4}" fill="#93a0bd" font-size="12" text-anchor="end">${z} km</text>`;
   const step=vM>60?20:10;for(let v=0;v<=vM;v+=step)g+=`<text x="${X(v)}" y="${H-14}" fill="#93a0bd" font-size="12" text-anchor="middle">${v}</text>`;
   g+=`<text x="${l+iw}" y="${H-2}" fill="#93a0bd" font-size="12" text-anchor="end">vent m/s</text>`;
@@ -590,20 +602,65 @@ function renderSonde(){
   sel.innerHTML=sondes.soundings.map((s,i)=>`<option value="${i}"${i===soSel?' selected':''}>${esc(fT(sTime(s)))} (${esc(s.t.slice(11,13))}Z)</option>`).join('');
   const s=sondes.soundings[soSel],ms=sTime(s),a=anaSonde(s),{score,row:r}=sondeScore(a,ms);
   const cl=v=>v>=8?'c-r':v>=5?'c-o':'';const kmz=z=>f1(z/1000)+' km';
-  const mod=r?sc(r):null;
+  const mod=r?sc(r):null,um=upperModel(r),lo=lowLayer(r);
   box.innerHTML=`<table class="num so"><thead><tr><th></th><th>Sondage</th><th>Modèle</th></tr></thead><tbody>
-  <tr><td>Jet à 200 hPa</td><td>${f1(a.jet)} m/s</td><td>${r?f1(r.jet)+' m/s':'—'}</td></tr>
+  <tr><td>Jet (max 300–150 hPa)</td><td>${f1(a.jet)} m/s</td><td>${r?f1(r.jet)+' m/s':'—'}</td></tr>
   <tr><td>Vent maximal</td><td>${f1(a.vmax)} m/s à ${kmz(a.vz)}</td><td>${r?f1(Math.max(...r.lv.map(x=>Math.hypot(x.u,x.v))))+' m/s':'—'}</td></tr>
-  <tr><td>Cisaillement max (mêmes couches)</td><td class="${cl(a.smax)}" style="color:var(--c,inherit)">${f1(a.smax)} m/s/km (${esc(a.lay)})</td><td class="${r?cl(r.smax):''}" style="color:var(--c,inherit)">${r?f1(r.smax)+' m/s/km ('+esc(r.lay)+')':'—'}</td></tr>
-  <tr><td>Cisaillement moyen</td><td>${f1(a.smean)} m/s/km</td><td>${r?f1(r.smean)+' m/s/km':'—'}</td></tr>
-  <tr><td>Cisaillement fin (sur 1 km, jusqu'à 13,5 km)</td><td class="${cl(a.fmax)}" style="color:var(--c,inherit)">${f1(a.fmax)} m/s/km à ${kmz(a.fz)}</td><td class="mut">non résolu</td></tr>
+  <tr><td>Cisaillement max (au-dessus de 850 hPa)</td><td class="${cl(a.smax)}" style="color:var(--c,inherit)">${f1(a.smax)} m/s/km (${esc(a.lay)})</td><td class="${um?cl(um.smax):''}" style="color:var(--c,inherit)">${um?f1(um.smax)+' m/s/km ('+esc(um.lay)+')':'—'}</td></tr>
+  <tr><td>Cisaillement moyen (au-dessus de 850 hPa)</td><td>${f1(a.smean)} m/s/km</td><td>${um?f1(um.smean)+' m/s/km':'—'}</td></tr>
+  <tr><td>Couche basse sol–850 hPa (modèle, ton spot)</td><td colspan="2">${lo?f1(lo.s)+' m/s/km':'—'}</td></tr>
+  <tr><td>Cisaillement fin (sur 1 km, de 1,5 à 13,5 km)</td><td class="${cl(a.fmax)}" style="color:var(--c,inherit)">${f1(a.fmax)} m/s/km à ${kmz(a.fz)}</td><td class="mut">non résolu</td></tr>
   <tr><td>Score de seeing</td><td><b>${score==null?'—':f1(score)+'/10 · '+f1(arc(score))+'″'}</b></td><td>${mod==null?'—':f1(mod)+'/10 · '+f1(arc(mod))+'″'}</td></tr>
   </tbody></table>
-  <p class="mut sm">Sondage de ${esc(fT(ms))} (heure de La Réunion). Le score « sondage » reprend la formule de l'appli avec le jet et le cisaillement mesurés par le ballon, et le vent au sol, l'humidité et les nuages prévus pour Saint-Leu.${r?'':' Pas de prévision du modèle conservée pour cette heure.'}</p>`;
+  <p class="mut sm">Sondage de ${esc(fT(ms))} (heure de La Réunion). Le score « sondage » reprend la formule de l'appli avec le jet et le cisaillement mesurés par le ballon au-dessus de 850 hPa (environ 1 500 m). La couche basse, le vent au sol, l'humidité et les nuages viennent de la prévision pour Saint-Leu, car Gillot est sur la côte au vent.${r?'':' Pas de prévision du modèle conservée pour cette heure.'}</p>`;
   drawSonde();
 }
 $('sosel').addEventListener('change',e=>{soSel=+e.target.value;renderSonde()});
 
+/* ---- sauvegarde du journal sur GitHub ---- */
+const GH={repo:'CalteauR/Seeing-',path:'journal/saint-leu.json'};
+let jdel=LS.get('ssl.jdel',{}),syncing=false,syncAgain=false;
+const ghTok=()=>{try{return localStorage.getItem('seeing.ghtok')||''}catch(e){return ''}};
+const b64e=x=>btoa(unescape(encodeURIComponent(x))),b64d=x=>decodeURIComponent(escape(atob(x.replace(/\s/g,''))));
+const ghH=()=>({Authorization:'Bearer '+ghTok(),Accept:'application/vnd.github+json'});
+const setSync=t=>{$('ghst').textContent=t};
+async function ghGet(){
+  const r=await fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.path}?ref=main&t=${Date.now()}`,{headers:ghH(),cache:'no-store'});
+  if(r.status===404)return{sha:null,data:{journal:[],deleted:{}}};
+  if(r.status===401||r.status===403)throw new Error('clé refusée ('+r.status+')');
+  if(!r.ok)throw new Error('GitHub '+r.status);
+  const j=await r.json();return{sha:j.sha,data:JSON.parse(b64d(j.content))};
+}
+function mergeJ(rem){
+  const all={},put=e=>{if(!e||!e.d)return;const c=all[e.d];if(!c||(e.t||0)>(c.t||0))all[e.d]=e};
+  journal.forEach(put);(rem.journal||[]).forEach(put);
+  const del={...(rem.deleted||{})};for(const d in jdel)if(!del[d]||jdel[d]>del[d])del[d]=jdel[d];
+  for(const d in del)if(all[d]&&(all[d].t||0)<=del[d])delete all[d];
+  return{journal:Object.values(all).sort((a,b)=>a.d.localeCompare(b.d)),deleted:del};
+}
+async function syncJ(){
+  if(!ghTok())return;if(syncing){syncAgain=true;return}syncing=true;setSync('Synchronisation avec GitHub…');
+  try{
+    for(let k=0;k<3;k++){
+      const {sha,data}=await ghGet(),m=mergeJ(data);
+      journal=m.journal;jdel=m.deleted;LS.set('ssl.journal',journal);LS.set('ssl.jdel',jdel);
+      const out=JSON.stringify(m,null,1);
+      if(sha&&JSON.stringify({journal:(data.journal||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)),deleted:data.deleted||{}},null,1)===out)break;
+      const r=await fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.path}`,{method:'PUT',headers:{...ghH(),'Content-Type':'application/json'},body:JSON.stringify({message:'Journal '+cfg.name,content:b64e(out),branch:'main',...(sha?{sha}:{})})});
+      if(r.ok)break;
+      if((r.status===409||r.status===422)&&k<2)continue;
+      if(r.status===401||r.status===403||r.status===404)throw new Error('clé refusée ou sans droit d\'écriture ('+r.status+')');
+      throw new Error('GitHub '+r.status);
+    }
+    setSync(`Journal sauvegardé sur GitHub (${journal.length} nuit${journal.length>1?'s':''}) à ${nowRun().hm}.`);
+    await fillPreds();renderAll();
+  }catch(e){setSync('Sauvegarde GitHub impossible : '+e.message)}
+  syncing=false;if(syncAgain){syncAgain=false;syncJ()}
+}
+$('ghsave').addEventListener('click',()=>{const v=$('ghk').value.trim();if(!v)return;try{localStorage.setItem('seeing.ghtok',v)}catch(e){}$('ghk').value='';syncJ()});
+$('ghsync').addEventListener('click',()=>{if(!ghTok()){setSync("Enregistre d'abord une clé.");return}syncJ()});
+$('ghdel').addEventListener('click',()=>{try{localStorage.removeItem('seeing.ghtok')}catch(e){}setSync('Clé oubliée sur cet appareil. Sauvegarde automatique inactive.')});
+if(ghTok())setSync('Sauvegarde automatique active.');
 let lastLoad=0;
 function setCfg(c){cfg=c;trDone=false;LS.set('ssl.cfg',cfg);for(const k in histCache)delete histCache[k];LS.set('ssl.hist',{});lastLoad=Date.now();load()}
 $('home').addEventListener('click',()=>setCfg({...DEF}));

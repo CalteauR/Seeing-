@@ -1,4 +1,12 @@
 {
- "journal": [],
+ "journal": [
+  {
+   "d": "2024-12-11",
+   "obs": 8,
+   "pred": null,
+   "note": "Nuit de référence (meilleure nuit)",
+   "t": 1797138620194
+  }
+ ],
  "deleted": {}
 }

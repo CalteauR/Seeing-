@@ -11,13 +11,13 @@ UA = {'User-Agent': 'Mozilla/5.0 (seeing-app; github.com/CalteauR/Seeing-)'}
 
 def get(u):
     import time, urllib.error
-    for k in range(4):
+    for k in range(6):
         try:
             with urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=60) as f:
                 return f.read().decode('utf-8', 'replace')
         except urllib.error.HTTPError as e:
-            if e.code in (429, 500, 502, 503, 504) and k < 3:
-                time.sleep(30 * (k + 1))   # serveur du Wyoming saturé : on réessaie
+            if e.code in (429, 500, 502, 503, 504) and k < 5:
+                time.sleep(40 * (k + 1))   # serveur du Wyoming saturé : on réessaie
                 continue
             raise
 
@@ -79,7 +79,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     first = len(data['soundings']) == 0
     cands = []
-    for back in range(0, 12 if first else 2):
+    for back in range(0, 12 if first else 6):   # on revient chercher les sondages manqués des 6 derniers jours
         day = (now - dt.timedelta(days=back)).date()
         for hh in (12, 0):
             t = dt.datetime(day.year, day.month, day.day, hh, tzinfo=dt.timezone.utc)
@@ -89,7 +89,7 @@ def main():
     errors, tries = [], 0
     for t in cands:
         key = t.strftime('%Y-%m-%dT%H')
-        if key in have or tries >= 30:
+        if key in have or tries >= 10:
             continue
         tries += 1
         lv = None

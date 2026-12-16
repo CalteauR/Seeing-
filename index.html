@@ -285,7 +285,7 @@ async function load(){
   await fillPreds();
   if(!night){const n=nowRun();night=n.h<7?addDay(n.d,-1):n.d}
   renderAll();loadRef();
-  loadSondes().then(()=>{renderSonde();renderJournal()});
+  loadSondes().then(async()=>{renderSonde();renderJournal();const k=await kickRobot();if(k&&k.miss.length){const n=k.miss.map(t=>fT(t)).join(', ');$('sobox').insertAdjacentHTML('beforeend',`<p class="sm" style="color:var(--y)">Sondage manquant : ${esc(n)}. ${k.sent?'Robot relancé, recharge la page dans quelques minutes.':k.err?'Relance du robot impossible ('+esc(String(k.err))+').':'Robot déjà relancé il y a moins de 40 min.'}</p>`)}});
   syncJ();
   if(!trDone){trDone=true;runTr()}
 }
@@ -660,6 +660,15 @@ $('ghsave').addEventListener('click',()=>{const v=$('ghk').value.trim();if(!v)re
 $('ghsync').addEventListener('click',()=>{if(!ghTok()){setSync("Enregistre d'abord une clé.");return}syncJ()});
 $('ghdel').addEventListener('click',()=>{try{localStorage.removeItem('seeing.ghtok')}catch(e){}setSync('Clé oubliée sur cet appareil. Sauvegarde automatique inactive.')});
 if(ghTok())setSync('Sauvegarde automatique active.');
+/* relance du robot depuis l'appli quand un sondage manque */
+async function kickRobot(){
+  if(!ghTok()||!sondes)return null;
+  const now=Date.now(),have=new Set(sondes.soundings.map(x=>x.t.slice(0,13))),miss=[];
+  for(let k=0;k<6;k++)for(const hh of [12,0]){const d=new Date(now-k*864e5);const t=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),hh);if(t<=now-3*3600e3){const key=new Date(t).toISOString().slice(0,13);if(!have.has(key))miss.push(t)}}
+  if(!miss.length)return null;
+  const last=LS.get('seeing.kick',0);if(now-last<40*60e3)return{miss,sent:false,last};
+  try{const r=await fetch(`https://api.github.com/repos/${GH.repo}/dispatches`,{method:'POST',headers:{...ghH(),'Content-Type':'application/json'},body:JSON.stringify({event_type:'sondage'})});if(r.ok||r.status===204){LS.set('seeing.kick',now);return{miss,sent:true}}return{miss,err:r.status}}catch(e){return{miss,err:e.message}}
+}
 let lastLoad=0;
 function setCfg(c){cfg=c;trDone=false;LS.set('ssp.cfg',cfg);for(const k in histCache)delete histCache[k];LS.set('ssp.hist',{});lastLoad=Date.now();load()}
 $('home').addEventListener('click',()=>setCfg({...DEF}));

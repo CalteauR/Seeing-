@@ -291,7 +291,7 @@ async function load(){
   await fillPreds();
   if(!night){const n=nowRun();night=n.h<7?addDay(n.d,-1):n.d}
   renderAll();loadRef();
-  loadSondes().then(async()=>{renderSonde();renderJournal();const k=await kickRobot();if(k&&k.miss.length){const n=k.miss.map(t=>fT(t)).join(', ');$('sobox').insertAdjacentHTML('beforeend',`<p class="sm" style="color:var(--y)">Sondage manquant : ${esc(n)}. ${k.sent?'Robot relancé, recharge la page dans quelques minutes.':k.err?'Relance du robot impossible ('+esc(String(k.err))+').':'Robot déjà relancé il y a moins de 40 min.'}</p>`)}});
+  loadSondes().then(async()=>{renderSonde();renderJournal();const k=await kickRobot();if(k&&k.miss.length){if(k.sent||(k.last&&Date.now()-k.last<40*60e3))watchSondes(sondes.soundings.length);const n=k.miss.map(t=>fT(t)).join(', ');$('sobox').insertAdjacentHTML('beforeend',`<p class="sm" style="color:var(--y)">Sondage manquant : ${esc(n)}. ${k.sent?"Robot relancé : le sondage s'affichera tout seul dès qu'il arrive (quelques minutes).":k.err?'Relance du robot impossible ('+esc(String(k.err))+').':'Robot déjà relancé il y a moins de 40 min.'}</p>`)}});
   syncJ();
   if(!trDone){trDone=true;runTr()}
 }
@@ -689,6 +689,9 @@ async function kickRobot(){
   $('pkg').innerHTML=TXT.map((t,i)=>{const L=i+1,c=L<4.5?'o':L<7?'y':'g';return`<button type="button" class="pkc c-${c}" data-pk="${L}">${star(L)}<span><b>${L}</b><br>${t}</span></button>`}).join('');
   $('pkg').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b)return;$('jv').value=b.dataset.pk;$('ju').value='s';$('jv').focus()});
 }
+/* après une relance du robot : recharge le sondage toutes les 2 min jusqu'à son arrivée */
+let soWatch=null;
+function watchSondes(n0){if(soWatch)return;let k=0;soWatch=setInterval(async()=>{k++;await loadSondes();if(sondes&&sondes.soundings.length>n0){clearInterval(soWatch);soWatch=null;soSel=0;renderSonde();renderJournal()}else if(k>=8){clearInterval(soWatch);soWatch=null}},120e3)}
 let lastLoad=0;
 function setCfg(c){cfg=c;trDone=false;LS.set('ssl.cfg',cfg);for(const k in histCache)delete histCache[k];LS.set('ssl.hist',{});lastLoad=Date.now();load()}
 $('home').addEventListener('click',()=>setCfg({...DEF}));
